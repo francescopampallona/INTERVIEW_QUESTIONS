@@ -194,11 +194,39 @@ Le versioni obsolete vengono successivamente reuperate attraverso meccanismi com
 
 ### Quali differenze ci sono tra `smallint`, `integer`, `bigint`, `numeric` e i tipi a virgola mobile?
 
+I **tipi interi** si differenziato per dimensione e intervallo di rappresentazione.
+
+**Numeric** permette di rappresentare valori decimali esatti con precisione e scala configurabili, 
+
+mentre **real e double precision** utilizzano una rappresentazione approssimata, generalmente più 
+
+efficiente nelle operazioni computazionali. 
+
+Per gli **importi monetari** userei numeric lato PostgreSQL e BigDecimal lato Java.
+
 ### Come funziona il valore `NULL` e perché le espressioni SQL seguono una logica a tre valori?
+
+In PostgreSQL (e in SQL in generale), NULL non è un valore vero e proprio, ma un marcatore che indica 
+
+un'informazione mancante, sconosciuta o non applicabile. Proprio perché non sai cosa c'è dietro quel 
+
+NULL, un confronto o un'espressione che lo coinvolge spesso non può essere giudicata semplicemente
+
+come TRUE o FALSE, dando origine alla logica a tre valori (3VL): **TRUE, FALSE e UNKNOWN**
 
 ### Qual è la differenza tra `timestamp` e `timestamptz` e come gestiresti i fusi orari in un backend Java?
 
+**timestamptz** salva un istante assoluto nel tempo (normalizzato in UTC), mentre **timestamp** salva 
+
+una data/ora locale senza alcun fuso orario.
+
+Lato Java uso **Instant (o OffsetDateTime)** mappato su timestamptz per il dominio e la persistenza; 
+
+riservo **LocalDateTime** solo per i casi senza fuso orario.
+
 ### Quando sceglieresti una chiave primaria di tipo `bigint`, `UUID` o un identificatore di dominio?
+
+
 
 ### Quali differenze ci sono tra `serial`, `bigserial` e colonne `GENERATED ... AS IDENTITY`?
 

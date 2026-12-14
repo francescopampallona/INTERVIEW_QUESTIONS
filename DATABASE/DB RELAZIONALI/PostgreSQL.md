@@ -58,20 +58,26 @@ La scelta dipende soprattutto dal modello dei dati, dai vincoli e dalle modalit�
 
 **Uno schema** è uno spazio dei nomi all'interno di un database.
 
-```CREATE SCHEMA vendite;
-CREATE SCHEMA magazzino;```
+```sql
+CREATE SCHEMA vendite;
+CREATE SCHEMA magazzino;
+```
 
 **Una tabella** definisce la struttura dei dati attraversoo colonne, tipi e vincoli.
 
-```CREATE TABLE vendite.ordini (
+```sql
+CREATE TABLE vendite.ordini (
     id BIGINT PRIMARY KEY,
     stato VARCHAR(30)
-);```
+);
+```
 
 **Una riga** è una singola occorrenza dei dati contenuti della tabella. 
 
-```INSERT INTO vendite.ordini
-VALUES (42, 'CREATO');```
+```sql
+INSERT INTO vendite.ordini
+VALUES (42, 'CREATO');
+```
 
 ### Quali ruoli svolgono il processo principale del server, i processi backend e i processi di background?
 PostgreSQL utilizza un'**architettura multiprocesso**.
@@ -125,14 +131,18 @@ attraverso operazioni di INSERT, UPDATE e DELETE.
 
 Una **vista(view) è una query SQL** memorizzata nel database:
 
-```CREATE VIEW ordini_pagati AS
+```sql
+CREATE VIEW ordini_pagati AS
 SELECT id, cliente_id, totale
 FROM ordini
-WHERE stato = 'PAGATO';```
+WHERE stato = 'PAGATO';
+```
 
 Possiamo interrogarla come una tabella:
 
-```SELECT * FROM ordini_pagati;```
+```sql
+SELECT * FROM ordini_pagati;
+```
 
 Utile per semplificare query complesse e riutilizzare logiche SQL.
 

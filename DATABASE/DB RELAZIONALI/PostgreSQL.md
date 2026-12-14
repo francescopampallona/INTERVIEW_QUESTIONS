@@ -4,7 +4,49 @@
 
 ### Cos'è PostgreSQL e quali caratteristiche lo distinguono dagli altri database relazionali?
 
+PostgreSQL è un ORDBMS (Object-Relational Database Management System) open source che utilizza
+
+SQL come linguaggio principale per la definizione, manipolazione e interrogazione dei dati.
+
+Viene definito **object-relational** perchè estende il modello relazionale tradizionale permettendo
+
+tra le altre cose di definire **tipi di dato personalizzati, operatori e funzioni**.
+
+Le sue caratteristiche principali sono le seguenti:
+
+1)Supporto delle transazioni che rispettano le proprietà ACID
+
+2)Multi-Version Concurrency Control
+
+3)Supporto avanzato ai tipi di dato(JSON, JSONB, UUID, ARRAY, ENUM, Tipi di dato personalizzati, Tipi geometrici)
+
+4)Diversi tipi di indice
+
+5)Permette di aggiungere funzionalità, attraverso ESTENSIONI come PostGIS per la gestione di dati geografici.
+
 ### Quali sono le principali differenze tra PostgreSQL e MongoDB nella modellazione e nell'accesso ai dati?
+
+PostgreSQL utilizza principalmente un modello relazionale, 
+
+mentre MongoDB utilizza un modello documentale.
+
+Esempio pratico, immaginiamo di modellare un e-commerce in cui ogni ordine contiene più articoli:
+
+1)Con POSTGRES potremmo utilizzare due tabelle(ordini e righe_ordine)
+
+e per recuperare l'ordine con gli articoli usiamo una JOIN:
+
+SELECT o.id, o.stato, r.prodotto_id,
+       r.quantita, r.prezzo
+FROM ordini o
+JOIN righe_ordine r ON r.ordine_id = o.id
+WHERE o.id = 42;
+
+2)Con MongoDB se ogni ordine contiene al massimo una trentina di articoli, 
+
+potremmo utilizzare l'embedding e per recuperare l'ordine con gli articoli basterebbe
+
+db.ordini.findOne({ _id: 42 })
 
 ### Quali criteri useresti per scegliere PostgreSQL per una nuova applicazione?
 

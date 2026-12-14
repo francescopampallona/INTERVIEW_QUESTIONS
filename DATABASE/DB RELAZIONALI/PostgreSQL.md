@@ -85,6 +85,10 @@ PostgreSQL viene definito **object-relational** perché estende il modello relaz
 - **Indici** di diverse tipologie. Sono strutture aggiuntive che permettono di trovare dati senza dover sempre scorrere tutte le righe.
 - **Estensioni** come PostGIS per la gestione di informazioni geografiche, ad esempio per individuare punti vendita vicini a un indirizzo.
 
+> **Risposta da colloquio**
+>
+> PostgreSQL è un sistema open source che gestisce dati relazionali tramite SQL. Posso collegare tabelle con chiavi esterne e raggruppare più scritture in un’unica transazione. Tra i suoi punti di forza ci sono la gestione della concorrenza con più versioni delle righe, i tipi come `jsonb` e la possibilità di aggiungere funzioni, tipi ed estensioni.
+
 ### Quali sono le principali differenze tra PostgreSQL e MongoDB nella modellazione e nell'accesso ai dati?
 
 PostgreSQL utilizza principalmente un modello relazionale, mentre MongoDB utilizza un modello documentale.
@@ -112,6 +116,10 @@ db.ordini.findOne({ _id: 42 })
 PostgreSQL può memorizzare documenti attraverso `jsonb` e possiamo interrogare direttamente il contenuto JSON. MongoDB supporta anche collegamenti tra raccolte tramite `$lookup`, validazione dello schema e transazioni multidocumento.
 
 **Criterio di scelta.** Chiediti se le informazioni hanno vita autonoma. Il prezzo attuale di una tazza appartiene al catalogo. Il prezzo pagato da Anna deve restare nell'ordine anche se la tazza aumenta di prezzo. Questa distinzione vale in entrambi i modelli.
+
+> **Risposta da colloquio**
+>
+> In PostgreSQL posso distribuire i dati fra tabelle collegate da chiavi esterne e combinarli con una `JOIN`. In MongoDB posso incorporare i dati nello stesso documento oppure usare riferimenti. Per un ordine con poche righe lette insieme valuterei l’incorporamento. Se le righe richiedono vincoli e interrogazioni indipendenti, preferirei tabelle separate.
 
 ### Come sono organizzati cluster PostgreSQL, database, schema, tabelle e righe?
 
@@ -146,6 +154,10 @@ VALUES (42, 'CREATO');
 
 `CREATE` definisce un oggetto, `INSERT` aggiunge una riga e `PRIMARY KEY` identifica ciascuna riga in modo univoco. Un secondo inserimento con lo stesso ID genera un errore. Se omettiamo `vendite.`, PostgreSQL cerca la tabella negli schemi indicati dal parametro `search_path`, nell'ordine configurato.
 
+> **Risposta da colloquio**
+>
+> Un cluster PostgreSQL è l’insieme dei database gestiti da una singola istanza, anche su una sola macchina. Ogni connessione accede direttamente a un database. Al suo interno gli schemi organizzano oggetti come le tabelle. Ogni tabella definisce colonne e vincoli, e ogni riga rappresenta un singolo elemento, per esempio un ordine.
+
 ### Quali ruoli svolgono il processo principale del server, i processi backend e i processi di background?
 
 PostgreSQL utilizza un'**architettura multiprocesso**. Un processo è un programma in esecuzione a cui il sistema operativo assegna risorse. Una sessione è il dialogo tra un client e il database, dall'apertura della connessione alla sua chiusura.
@@ -162,6 +174,10 @@ PostgreSQL utilizza un'**architettura multiprocesso**. Un processo è un program
 | Autovacuum | Avvia interventi per rendere riutilizzabile lo spazio delle vecchie versioni e per aggiornare le informazioni che guidano la scelta dei piani di esecuzione. |
 
 **Collegamento con Spring Boot.** Cento connessioni fisiche dirette aperte corrispondono normalmente a cento processi backend client, oltre ai processi di sistema. Se cento richieste HTTP condividono un insieme di dieci connessioni riutilizzabili, il server può servire quelle richieste usando dieci connessioni. Le richieste che non trovano una connessione libera aspettano. Il capitolo 18 spiega come funziona questo insieme, detto *connection pool*.
+
+> **Risposta da colloquio**
+>
+> Il processo principale accetta le connessioni e supervisiona gli altri processi. Ogni connessione fisica diretta ha un backend che esegue le query e gestisce le transazioni. I processi di background si occupano, tra le altre cose, di scrivere i dati su disco, registrare le modifiche e recuperare lo spazio delle vecchie versioni.
 
 ### Qual è la differenza tra una tabella ordinaria, una vista e una vista materializzata?
 
@@ -201,6 +217,10 @@ Se Luca paga l'ordine 43 e il pagamento viene confermato, una nuova lettura dell
 
 > L'esempio della vista materializzata richiede tabelle permanenti in un database di prova. Per riusare i dati del laboratorio in quel caso, segui la variante per più sessioni indicata in appendice.
 
+> **Risposta da colloquio**
+>
+> Una tabella conserva i dati. Una vista ordinaria conserva una query e ricava il risultato dai dati visibili quando la interrogo. Una vista materializzata conserva anche il risultato calcolato. La userei per un report costoso consultato spesso, se posso accettare che i dati restino fermi fino al successivo `REFRESH`.
+
 ### Quali sono i ruoli di heap, pagine e tuple nella memorizzazione fisica delle righe?
 
 L'**heap** è la struttura predefinita con cui PostgreSQL conserva le righe di una tabella ordinaria. Le righe non sono mantenute automaticamente in ordine di chiave primaria. La chiave primaria crea normalmente un indice B-tree univoco separato dall'heap. Per ottenere un ordine garantito devi specificare `ORDER BY`.
@@ -220,6 +240,10 @@ WHERE id = 7;
 ```
 
 `ctid` indica in quale pagina e posizione si trova la versione corrente per questa lettura. `xmin` identifica la transazione che l'ha creata. Il primo può cambiare dopo un aggiornamento. Per riconoscere il prodotto nel tempo usa quindi la chiave `id`. Quando nessuno ha più bisogno della vecchia versione, meccanismi come `VACUUM` ne rendono lo spazio riutilizzabile.
+
+> **Risposta da colloquio**
+>
+> L’heap è la struttura predefinita che contiene i dati di una tabella. È diviso in pagine, normalmente da 8 KiB. Ogni pagina può contenere più tuple, cioè versioni fisiche delle righe. Quando eseguo un `UPDATE`, PostgreSQL crea una nuova versione e conserva la precedente finché può servire alle altre transazioni.
 
 **Per approfondire** · [Architettura](https://www.postgresql.org/docs/17/tutorial-arch.html) · [Schemi](https://www.postgresql.org/docs/17/ddl-schemas.html) · [Viste materializzate](https://www.postgresql.org/docs/17/rules-materializedviews.html) · [Pagine e tuple](https://www.postgresql.org/docs/17/storage-page-layout.html) · [Modellazione MongoDB](https://www.mongodb.com/docs/manual/data-modeling/)
 
@@ -263,6 +287,10 @@ SELECT 19.995::numeric(10,2) AS prezzo,    -- 20.00
 
 **Real e double precision** utilizzano una rappresentazione binaria approssimata, generalmente più efficiente nelle operazioni computazionali. Sono utili per misure come la temperatura. Con i decimali monetari anche una differenza molto piccola può cambiare l'arrotondamento finale. Il capitolo 18 riprende il problema nel codice Java.
 
+> **Risposta da colloquio**
+>
+> `smallint`, `integer` e `bigint` occupano rispettivamente 2, 4 e 8 byte e rappresentano intervalli crescenti di numeri interi. Per gli importi userei `numeric`, che permette calcoli decimali esatti, insieme a `BigDecimal` in Java. Per misure che ammettono una piccola approssimazione sceglierei `real` o `double precision`.
+
 ### Come funziona il valore `NULL` e perché le espressioni SQL seguono una logica a tre valori?
 
 In PostgreSQL e in SQL in generale, `NULL` è un marcatore che indica un'informazione mancante, sconosciuta o non applicabile. Uno sconto pari a zero è un importo conosciuto. Uno sconto ancora da calcolare può essere `NULL`.
@@ -292,6 +320,10 @@ SELECT id FROM ordini WHERE cliente_id IS NULL;
 
 `<>` significa «diverso da». `IS DISTINCT FROM` consente di confrontare anche valori mancanti, trattando due valori nulli come uguali. Per capire perché `NOT IN` può restituire zero righe in presenza di un solo `NULL`, vedi l'esempio sui clienti senza ordini nel capitolo 4.
 
+> **Risposta da colloquio**
+>
+> `NULL` indica un dato mancante o sconosciuto. Se confronto due valori sconosciuti, non posso stabilire se siano uguali. Per questo SQL ammette un terzo risultato logico, `UNKNOWN`, oltre a vero e falso. Poiché `WHERE` conserva solo le righe per cui la condizione è vera, per cercare un dato mancante uso `IS NULL`.
+
 ### Qual è la differenza tra `timestamp` e `timestamptz` e come gestiresti i fusi orari in un backend Java?
 
 **`timestamptz` salva un istante assoluto nel tempo** normalizzato in UTC, il tempo universale coordinato. **`timestamp` salva una data e un'ora locali** senza alcun fuso orario.
@@ -316,6 +348,10 @@ ZonedDateTime inItalia = istante.atZone(ZoneId.of("Europe/Rome"));
 ```
 
 `rs` è il risultato della query, posizionato sulla riga corrente. Riservo `LocalDateTime` ai valori locali. Per una procedura che parte **ogni giorno alle 09:00 italiane**, conservo l'ora e il nome `Europe/Rome`. La zona contiene le regole del cambio d'ora. Un offset fisso o un intervallo esatto di 24 ore potrebbero spostare l'esecuzione di un'ora.
+
+> **Risposta da colloquio**
+>
+> `timestamp` rappresenta una data e un’ora locali. `timestamptz` identifica un istante preciso e lo mostra nel fuso della sessione, senza conservare il fuso originale. In Java userei `Instant` per un pagamento e `LocalDateTime` per un orario locale. Se conta anche la zona geografica, salverei separatamente un identificativo come `Europe/Rome`.
 
 ### Quando sceglieresti una chiave primaria di tipo `bigint`, `UUID` o un identificatore di dominio?
 
@@ -342,6 +378,10 @@ CREATE TABLE catalogo_demo (
 Se il codice commerciale viene corretto, le righe d'ordine continuano a riferirsi allo stesso ID. Per un evento Kafka generato dal servizio userei invece un UUID assegnato una sola volta e riutilizzato nei tentativi successivi.
 
 PostgreSQL 17 offre `gen_random_uuid()` per gli UUID casuali di versione 4. Dal 18 è disponibile anche `uuidv7()`, che include una componente temporale. Questa può avvicinare i nuovi inserimenti nell'indice. Per stabilire l'ordine delle modifiche a uno specifico ordine userei comunque una versione progressiva, come vedremo nel capitolo 12.
+
+> **Risposta da colloquio**
+>
+> Sceglierei un `bigint` con sequenza quando un unico database assegna gli identificativi e voglio chiavi compatte. Userei un UUID quando più servizi devono generare ID indipendentemente. Un codice di dominio è un buon candidato solo se è univoco, obbligatorio e stabile. Se può cambiare, preferisco una chiave tecnica e un vincolo `UNIQUE` sul codice.
 
 ### Quali differenze ci sono tra `serial`, `bigserial` e colonne `GENERATED ... AS IDENTITY`?
 
@@ -373,6 +413,10 @@ SELECT * FROM prova_id;                           -- una riga con id 2
 ```
 
 La sequenza è avanzata anche se il primo inserimento è stato annullato. Un salto non dimostra che qualcuno abbia cancellato una riga. Anche l'ordine di conferma può differire dall'ordine degli ID. Se A riceve 10 e si ferma, B può ricevere 11 e confermare per prima.
+
+> **Risposta da colloquio**
+>
+> `serial` e `bigserial` sono abbreviazioni di PostgreSQL che associano una sequenza a una colonna `integer` o `bigint`. Preferisco `IDENTITY`, che segue lo standard SQL. Con `ALWAYS` impedisco inserimenti accidentali di ID espliciti, mentre con `BY DEFAULT` li consento. Per garantire l’unicità aggiungo comunque una chiave primaria o un vincolo `UNIQUE`.
 
 ### Qual è la differenza tra `json` e `jsonb` e quando preferiresti una colonna JSONB a una tabella relazionale?
 
@@ -406,6 +450,10 @@ WHERE (caratteristiche ->> 'pagine')::integer >= 100;
 Una chiave assente produce `NULL` in estrazione, quindi la tazza viene esclusa. Una stringa come `"molte"` causerebbe un errore nella conversione a intero. Se quel campo diventasse essenziale per confronti, vincoli e aggiornamenti, valuterei una colonna dedicata.
 
 **Quando serve una tabella distinta?** Per le righe di un ordine voglio controllare che ogni prodotto esista, contare i pezzi venduti e aggiornare le righe separatamente. Una tabella con riferimenti ai prodotti semplifica questi compiti. Inserire tutti gli articoli in un documento farebbe concorrere le modifiche allo stesso ordine sulla stessa riga.
+
+> **Risposta da colloquio**
+>
+> `json` conserva il testo originale, mentre `jsonb` elabora il documento all’inserimento e permette di indicizzarne il contenuto. Userei `jsonb` per attributi variabili letti insieme, come le caratteristiche di un prodotto. Sceglierei invece una tabella separata per elementi che richiedono chiavi esterne, vincoli specifici o aggiornamenti indipendenti.
 
 **Per approfondire** · [Numeri](https://www.postgresql.org/docs/17/datatype-numeric.html) · [Logica a tre valori](https://www.postgresql.org/docs/17/functions-logical.html) · [Date e orari](https://www.postgresql.org/docs/17/datatype-datetime.html) · [pgJDBC](https://jdbc.postgresql.org/documentation/query/) · [UUIDv7 in PostgreSQL 18](https://www.postgresql.org/docs/18/release-18.html) · [Identity](https://www.postgresql.org/docs/17/ddl-identity-columns.html) · [Sequenze](https://www.postgresql.org/docs/17/functions-sequence.html) · [JSON](https://www.postgresql.org/docs/17/datatype-json.html)
 
@@ -445,6 +493,10 @@ CREATE TABLE profili_fedelta (
 
 Il database rifiuta un secondo profilo di Anna e un profilo di un cliente inesistente. Anna può comunque esistere senza profilo. Allo stesso modo, nel laboratorio un ordine può avere `cliente_id` nullo se il cliente acquista come ospite. Per richiedere sempre la registrazione aggiungerei `NOT NULL`.
 
+> **Risposta da colloquio**
+>
+> In una relazione uno a uno uso una chiave esterna con vincolo `UNIQUE`, così ogni cliente può avere al massimo un profilo. Nell'uno a molti metto la chiave esterna sul lato dei molti, per esempio negli ordini del cliente. Nel molti a molti creo una tabella intermedia che collega le due entità.
+
 ### Cosa sono la normalizzazione e le forme normali e quando valuteresti una denormalizzazione?
 
 Immagina di copiare l'email corrente di Anna in cento righe d'ordine. Se cambia, devi aggiornare cento righe. Basta dimenticarne una per ritrovarti con due indirizzi diversi per la stessa persona. **Normalizzare** significa organizzare i dati per ridurre queste ripetizioni e le incoerenze che possono causare.
@@ -456,6 +508,10 @@ Le forme normali sono criteri progressivi. Per capirle, diciamo che un dato *dip
 3. **Terza forma normale (3NF).** Nel caso comune, evito che un attributo estraneo alle chiavi dipenda da un altro attributo estraneo alle chiavi. In `ordini` il `cliente_id` determina l'email corrente. Tengo l'email in `clienti`.
 
 **Denormalizzare** significa introdurre una ridondanza consapevole. Se misuro che sommare le righe a ogni lettura è costoso, posso conservare `ordini.totale` e aggiornarlo nella stessa transazione delle righe. Devo anche poter verificare che totale e dettagli concordino.
+
+> **Risposta da colloquio**
+>
+> Normalizzare significa organizzare i dati per ridurre duplicazioni e incoerenze. Nelle prime tre forme normali cerco di avere un valore per campo e di far dipendere i dati descrittivi dall’intera chiave, senza dipendenze indirette. Denormalizzerei se le misure mostrassero un vantaggio nelle letture e avessi un modo affidabile per mantenere coerenti le copie.
 
 ### Quali differenze ci sono tra `PRIMARY KEY`, `UNIQUE` e `FOREIGN KEY`?
 
@@ -470,6 +526,10 @@ Un **vincolo** è una regola che PostgreSQL controlla a ogni scrittura pertinent
 Una tabella può avere una sola chiave primaria, anche composta da più colonne, e diversi vincoli di unicità e chiavi esterne. Per esempio, con `PRIMARY KEY (ordine_id, numero)`, la riga 1 può comparire sia nell'ordine 41 sia nel 42. Una seconda riga 1 dello stesso ordine viene rifiutata.
 
 Una chiave esterna può puntare anche a una chiave univoca idonea. Consente valori ripetuti sul lato che fa riferimento. Altrimenti un prodotto potrebbe essere acquistato una sola volta. Per rendere un riferimento semplice obbligatorio aggiungo `NOT NULL`.
+
+> **Risposta da colloquio**
+>
+> La `PRIMARY KEY` identifica ogni riga in modo univoco e non ammette valori nulli. Una tabella può averne una sola, anche composta, e avere più vincoli `UNIQUE` per impedire altri duplicati. La `FOREIGN KEY` garantisce che un riferimento valorizzato punti a una riga esistente, per esempio che il prodotto indicato in un ordine esista.
 
 ### Come si comporta un vincolo `UNIQUE` in presenza di valori `NULL` e a cosa serve `NULLS NOT DISTINCT`?
 
@@ -495,6 +555,10 @@ CREATE TEMP TABLE listino (
 
 Il confronto riguarda l'intera combinazione. La clausola cambia il controllo di unicità, mentre l'espressione SQL `NULL = NULL` continua a dare un risultato sconosciuto.
 
+> **Risposta da colloquio**
+>
+> Per impostazione predefinita, una colonna `UNIQUE` può contenere più valori `NULL`. Da PostgreSQL 15 posso usare `NULLS NOT DISTINCT` per considerarli uguali nel controllo di unicità. Per esempio, se il vincolo riguarda prodotto e paese, posso ammettere una sola tariffa senza paese per ciascun prodotto.
+
 ### Quali comportamenti puoi configurare con `ON DELETE` e `ON UPDATE` su una chiave esterna?
 
 Chiamiamo *padre* la riga a cui si fa riferimento e *figlia* quella che contiene la chiave esterna. Se l'ordine 42 contiene due righe, cosa deve succedere alle due righe quando elimino l'ordine? La regola `ON DELETE` risponde a questa domanda. `ON UPDATE` riguarda invece una modifica della chiave referenziata, per esempio dell'ID dell'ordine. Cambiare soltanto lo stato non la attiva.
@@ -513,6 +577,10 @@ Nel laboratorio la cancellazione dell’ordine 41 eliminerebbe anche la sua riga
 
 Valuterei `CASCADE` tra una bozza d'ordine eliminabile e le sue righe. Tra prodotto e righe di vendite già concluse impedirei l'eliminazione e marcherei il prodotto come fuori catalogo.
 
+> **Risposta da colloquio**
+>
+> `ON DELETE` regola cosa succede quando elimino la riga referenziata, `ON UPDATE` quando ne modifico la chiave. Con `CASCADE` propago l'operazione alle righe collegate, con `SET NULL` o `SET DEFAULT` sostituisco il riferimento. `NO ACTION` e `RESTRICT` impediscono riferimenti invalidi, ma solo con `NO ACTION` posso rinviare il controllo se il vincolo lo consente.
+
 ### Una `FOREIGN KEY` crea automaticamente un indice sulle colonne della tabella che la referenzia?
 
 **No.** Quando dichiaro `ordini.cliente_id REFERENCES clienti(id)`, devo distinguere i due lati del collegamento.
@@ -527,6 +595,10 @@ CREATE INDEX idx_ordini_cliente ON ordini (cliente_id);
 ```
 
 Prima controllerei se esiste già un indice che inizia con `cliente_id`, per esempio `(cliente_id, created_at)`. Potrebbe coprire lo stesso filtro. Ogni indice occupa spazio e comporta lavoro aggiuntivo sulle scritture. Su quattro righe, come nel laboratorio, leggere tutta la tabella può comunque essere più economico.
+
+> **Risposta da colloquio**
+>
+> No, la `FOREIGN KEY` da sola non crea un indice sulle colonne che contengono il riferimento. Per esempio, la chiave primaria di `clienti` è già indicizzata, mentre valuterei un indice su `ordini.cliente_id` per cercare rapidamente gli ordini di un cliente, anche quando il database deve verificare se posso eliminarlo.
 
 ### Quando useresti vincoli `NOT NULL`, `CHECK`, `DEFAULT` e colonne generate?
 
@@ -552,6 +624,10 @@ Il risultato è `1, 12.50, 12.50`.
 
 In PostgreSQL 17 l'espressione generata deve usare operazioni immutabili, cioè con lo stesso risultato a parità di input, e può leggere le colonne ordinarie della stessa riga. Per sommare tutte le righe dell'ordine serve invece un'aggregazione.
 
+> **Risposta da colloquio**
+>
+> Userei `NOT NULL` per rendere obbligatoria la quantità e `CHECK` per verificare che sia positiva. Con `DEFAULT` posso assegnarle il valore uno quando la ometto nell'inserimento. Se invece voglio che il subtotale segua ogni variazione di prezzo o quantità, userei una colonna generata che moltiplica i due valori della stessa riga.
+
 ### Come progetteresti ordini e righe d'ordine per conservare i prezzi validi al momento dell'acquisto?
 
 Nell'ordine 42 Anna compra due unità del prodotto 7 a 10 euro l'una e due del prodotto 8 a 15 euro l'una. Se domani il primo articolo sale a 12 euro, la ricevuta di Anna deve ancora indicare **50 euro**. Perciò distinguerei il prezzo corrente dal prezzo effettivamente applicato.
@@ -573,6 +649,10 @@ GROUP BY ordine_id;
 ```
 
 Il risultato è `2 × 10 + 2 × 15 = 50`. Ricalcolando con il nuovo listino otterrei erroneamente 54 euro. Il prezzo storico è un fatto della vendita e conserva il suo significato anche quando il listino cambia. Se conservo anche il totale nella testata, definisco come mantenerlo coerente con righe, spedizione e sconti complessivi.
+
+> **Risposta da colloquio**
+>
+> Salverei nell'ordine il cliente, la data e lo stato. In ogni riga registrerei il prodotto, la quantità e il prezzo unitario effettivamente applicato all'acquisto, tenendo conto degli sconti. Salverei tutto nella stessa transazione e ricostruirei il totale dai prezzi delle righe, così un cambio di listino lascerebbe invariati gli acquisti passati.
 
 **Per approfondire** · [Vincoli e chiavi esterne](https://www.postgresql.org/docs/17/ddl-constraints.html) · [Valori predefiniti](https://www.postgresql.org/docs/17/ddl-default.html) · [Colonne generate](https://www.postgresql.org/docs/17/ddl-generated-columns.html) · [Forme normali](https://learn.microsoft.com/en-us/office/troubleshoot/access/database-normalization-description)
 
@@ -618,6 +698,10 @@ LIMIT 10;
 
 **`WHERE` filtra le singole righe, `HAVING` filtra i gruppi.** Scrivere `WHERE SUM(totale) >= 60` darebbe errore perché in quella fase i gruppi non sono ancora disponibili. L'ordine logico spiega il risultato. Il pianificatore può scegliere un diverso ordine fisico di esecuzione se conserva lo stesso significato.
 
+> **Risposta da colloquio**
+>
+> Parto da `FROM` e dai `JOIN`, poi `WHERE` filtra le singole righe. `GROUP BY` forma i gruppi, calcolo le aggregazioni e `HAVING` filtra i gruppi. `SELECT` definisce le colonne del risultato e `DISTINCT` elimina gli eventuali duplicati. Infine `ORDER BY` ordina le righe, `OFFSET` ne salta alcune e `LIMIT` limita quante ne restituisco.
+
 ### Quali differenze ci sono tra `INNER JOIN`, `LEFT JOIN`, `RIGHT JOIN` e `FULL OUTER JOIN`?
 
 Un `JOIN` accoppia righe di due tabelle in base alla condizione scritta dopo `ON`. In questa query la tabella di sinistra è `clienti`, abbreviata in `c`, e quella di destra è `ordini`, abbreviata in `o`.
@@ -639,6 +723,10 @@ Anna ha gli ordini 41 e 42, Luca ha il 43 e Sara non ha ordini. L'ordine 44 è u
 | `FULL OUTER JOIN` | Anche le righe prive di abbinamento da entrambi i lati | 5, inclusi Sara e l'ordine 44 |
 
 **Dove metto il filtro sullo stato?** Per mostrare tutti i clienti con gli eventuali ordini pagati, aggiungo `AND o.stato = 'PAGATO'` dentro `ON` del `LEFT JOIN`. Luca e Sara rimangono con ordine mancante. Se sposto la condizione in `WHERE`, entrambi spariscono perché nessuna loro riga soddisfa il filtro.
+
+> **Risposta da colloquio**
+>
+> Con `INNER JOIN` ottengo solo le coppie di righe che soddisfano la condizione di collegamento. `LEFT JOIN` conserva anche le righe senza corrispondenza della tabella di sinistra, `RIGHT JOIN` quelle della tabella di destra e `FULL OUTER JOIN` quelle di entrambe. Dove manca una corrispondenza, le colonne dell'altro lato contengono `NULL`.
 
 ### Quando useresti `EXISTS` o `NOT EXISTS` invece di `IN` o di un join?
 
@@ -666,6 +754,10 @@ Per ogni cliente la domanda è «esiste almeno un ordine con il suo identificati
 
 Anche `c.id IN (SELECT cliente_id FROM ordini)` funziona per questa ricerca positiva. Il problema dei valori mancanti si manifesta soprattutto con `NOT IN`. Per le prestazioni confronterei i piani di esecuzione, perché PostgreSQL può ottimizzare forme diverse in modo simile.
 
+> **Risposta da colloquio**
+>
+> Userei `EXISTS` per verificare se un cliente ha almeno un ordine, evitando di ripetere il cliente per ogni acquisto. `NOT EXISTS` trova chi non ne ha e, a differenza di `NOT IN`, non viene falsato da un ID cliente nullo nella sottoquery. Userei `IN` per verificare l’appartenenza a un insieme e una `JOIN` per mostrare anche i dettagli.
+
 ### Come funzionano `GROUP BY`, `COUNT`, `SUM`, `AVG`, `MIN` e `MAX` con valori `NULL`?
 
 `GROUP BY` riunisce in un solo gruppo le righe che condividono la stessa combinazione di valori. Una funzione di aggregazione ricava un risultato dall'insieme delle righe di ciascun gruppo. Prova questo esempio autonomo. `VALUES` costruisce tre righe al volo e `AS dati(importo)` dà un nome alla tabella e alla colonna.
@@ -688,6 +780,10 @@ FROM (VALUES (20), (50), (NULL)) AS dati(importo);
 
 - Se raggruppo per `cliente_id`, tutti i valori `NULL` finiscono nello stesso gruppo. Potrebbero rappresentare ospiti diversi.
 - Senza `GROUP BY`, se il filtro elimina tutte le righe, i due conteggi restituiscono 0 e le altre quattro funzioni restituiscono `NULL`. Con `GROUP BY`, se mancano tutte le righe, non si forma alcun gruppo.
+
+> **Risposta da colloquio**
+>
+> Se raggruppo per una colonna con `GROUP BY`, i valori `NULL` finiscono nello stesso gruppo. `COUNT(*)` conta tutte le righe, mentre `COUNT(colonna)` conta solo i valori presenti. Anche `SUM`, `AVG`, `MIN` e `MAX` ignorano i valori nulli e restituiscono `NULL` se tutti i valori del gruppo sono nulli.
 
 ### Come individueresti i clienti senza ordini evitando i problemi dovuti ai valori `NULL`?
 
@@ -723,6 +819,10 @@ WHERE o.id IS NULL;
 ```
 
 Verifico `o.id` perché è la chiave primaria dell'ordine. In una riga reale è sempre valorizzata. Se la trovo nulla dopo il join, so che manca l'abbinamento. Con una colonna facoltativa potrei scambiare un valore mancante di un ordine reale per l'assenza dell'ordine stesso.
+
+> **Risposta da colloquio**
+>
+> Partirei dai clienti e userei `NOT EXISTS` per tenere solo quelli per cui non trovo un ordine con lo stesso identificativo cliente. Così un ordine senza cliente registrato non altera il risultato. Con `NOT IN` basterebbe un solo `NULL` nella sottoquery per escludere anche i clienti senza ordini.
 
 ### Come eviteresti che un join uno-a-molti moltiplichi le righe e alteri il risultato di un'aggregazione?
 
@@ -761,6 +861,10 @@ GROUP BY o.cliente_id;
 Ottengo 70 euro e 6 pezzi. Il risultato intermedio `d` contiene una sola riga per ordine. Se devo includere anche ordini privi di dettagli, uso un `LEFT JOIN` e decido come rappresentare i pezzi mancanti.
 
 `SUM(DISTINCT o.totale)` è una correzione pericolosa. Due ordini diversi da 50 euro verrebbero conteggiati una sola volta.
+
+> **Risposta da colloquio**
+>
+> Se un ordine ha tre righe, dopo il `JOIN` il suo totale compare tre volte. Per sommare la spesa userei direttamente la tabella degli ordini. Se mi servissero anche le quantità, prima raggrupperei i dettagli per ordine, poi farei il `JOIN`. Eviterei `SUM(DISTINCT totale)` perché ordini diversi possono avere lo stesso importo.
 
 **Per approfondire** · [Ordine logico di SELECT](https://www.postgresql.org/docs/17/sql-select.html) · [Join e raggruppamenti](https://www.postgresql.org/docs/17/queries-table-expressions.html) · [Sottoquery ed esistenza](https://www.postgresql.org/docs/17/functions-subquery.html) · [Funzioni di aggregazione](https://www.postgresql.org/docs/17/functions-aggregate.html)
 
@@ -803,6 +907,10 @@ In PostgreSQL 17 una CTE `SELECT` non ricorsiva, cioè che non richiama sé stes
 
 Con `AS MATERIALIZED (...)` impongo il calcolo separato. Con `AS NOT MATERIALIZED (...)` richiedo l'integrazione dove consentita. Quest'ultima scelta può ripetere calcoli costosi. Confronterei i piani con `EXPLAIN`. Il risultato intermedio della CTE termina con l'istruzione, mentre una vista materializzata rimane nel database.
 
+> **Risposta da colloquio**
+>
+> Materializzare una CTE significa calcolarne separatamente il risultato e conservarlo temporaneamente durante l'esecuzione dell'istruzione SQL. Questo permette di riutilizzare il risultato evitando di ripetere calcoli costosi. Lo svantaggio è che può impedire al query planner di applicare direttamente i filtri della query esterna all'interno della CTE, causando l'elaborazione di un numero maggiore di righe. Per valutare quale soluzione sia più efficiente utilizzerei `EXPLAIN ANALYZE`.
+
 ### Qual è la differenza tra una subquery correlata e una subquery non correlata?
 
 Una *subquery* o sottoquery è un'interrogazione scritta all'interno di un'altra. Per riconoscere una correlazione, prova a leggere la parte interna da sola. Se deve conoscere un valore della riga esterna, è correlata.
@@ -833,6 +941,10 @@ WHERE o.cliente_id IS NOT NULL
 `o.cliente_id` proviene dall'esterno. Per Anna la soglia è 35, per Luca è 15. Anche qui esce il 42, ma il criterio è diverso. Se Luca spendesse 60 euro nel suo unico ordine, supererebbe la media generale e resterebbe esattamente sulla propria.
 
 La dipendenza è logica. Per sapere quante volte il motore esegue davvero la parte interna, controllo il piano con `EXPLAIN ANALYZE`.
+
+> **Risposta da colloquio**
+>
+> Una sottoquery non correlata può essere eseguita da sola, per esempio per calcolare il valore medio di tutti gli ordini. Una sottoquery correlata usa un dato della riga esterna. La userei per confrontare ogni ordine con la media degli acquisti dello stesso cliente, usando il suo identificativo nella condizione interna.
 
 ### Cosa sono le window function e in cosa differiscono da `GROUP BY`?
 
@@ -870,6 +982,10 @@ ORDER BY cliente_id, created_at, id;
 
 `ROWS BETWEEN ...` indica di sommare dalla prima riga del cliente fino a quella corrente. Per Anna leggo prima 20, poi 70. L'ordinamento dentro `OVER` governa il calcolo. Per garantire l'ordine di visualizzazione serve ancora l'`ORDER BY` esterno.
 
+> **Risposta da colloquio**
+>
+> Le funzioni finestra eseguono calcoli su più righe mantenendo il dettaglio di ciascuna. Con `GROUP BY cliente_id` ottengo una sola riga per cliente con la sua spesa complessiva. Con `SUM(totale) OVER (PARTITION BY cliente_id)` posso affiancare quella stessa spesa a ogni singolo ordine del cliente.
+
 ### Come useresti `LAG()`, `LEAD()` e `PARTITION BY` per confrontare eventi successivi?
 
 Supponiamo che un ordine attraversi più stati. Per stampare lo stato precedente accanto a ogni evento uso `LAG`. Per vedere quello successivo uso `LEAD`. Se ometto la distanza, entrambe le funzioni si spostano di una posizione.
@@ -899,6 +1015,10 @@ Se tolgo il filtro sull'ordine, `PARTITION BY` fa ripartire il confronto per ogn
 
 **Attenzione ai salti di versione.** Se sono presenti le versioni 1 e 3, `LAG` sulla 3 vede la 1. Per rilevare il buco confronto `versione` con `LAG(versione) OVER sequenza`. Una differenza maggiore di uno indica un salto, se il produttore assegna versioni consecutive.
 
+> **Risposta da colloquio**
+>
+> Userei `PARTITION BY ordine_id` per confrontare solo gli eventi dello stesso ordine e `ORDER BY versione, id` per stabilirne la sequenza. Con `LAG(stato)` leggo lo stato precedente e con `LEAD(stato)` quello successivo. Per accorgermi di un evento mancante confronterei anche la versione corrente con quella precedente, se la numerazione è consecutiva.
+
 ### Come realizzeresti una paginazione keyset con ordinamento stabile su `created_at` e `id`?
 
 La paginazione *keyset* riprende dalla chiave dell'ultima riga già mostrata. Con `OFFSET 100000` il database deve comunque individuare e scartare centomila righe. Con un indice adatto, un confronto sulla chiave consente di cercare direttamente il punto da cui ripartire.
@@ -927,6 +1047,10 @@ LIMIT 2;
 Ottengo il 42 e poi il 41. PostgreSQL confronta prima le date e, in caso di parità, gli identificativi. Filtrando solo sulla data perderei il 42, che ha lo stesso istante del 43.
 
 Userei colonne obbligatorie e stabili, un indice su `(created_at DESC, id DESC)` e un cursore che preservi tutta la precisione della data. L'ordinamento è deterministico, ma due richieste distinte possono vedere dati diversi se nel frattempo avvengono modifiche. Questa tecnica è adatta a scorrere in sequenza. Saltare direttamente a pagina 500 richiede un riferimento da cui partire.
+
+> **Risposta da colloquio**
+>
+> Ordinerei per `created_at` e `id` entrambi decrescenti, usando l'identificativo univoco per risolvere le parità di data. Nel cursore salverei entrambi i valori dell'ultima riga mostrata. Per la pagina successiva chiederei le righe con data precedente oppure, a parità di data, con identificativo minore, mantenendo lo stesso ordinamento e lo stesso `LIMIT`.
 
 ### Come recupereresti l'ultima riga per ciascun gruppo confrontando `DISTINCT ON`, window function e join?
 
@@ -973,6 +1097,10 @@ ORDER BY o.cliente_id;
 
 Userei `DISTINCT ON` per brevità in PostgreSQL e `ROW_NUMBER()` per classifiche più flessibili. Il join esplicita il confronto, ma può richiedere più lavoro in gruppi numerosi. Un join sul solo `MAX(created_at)` restituirebbe più vincitori in caso di parità. Per misurare le alternative confronterei i piani con un indice su `(cliente_id, created_at DESC, id DESC)`.
 
+> **Risposta da colloquio**
+>
+> Per ogni cliente ordinerei gli ordini dal più recente, usando l’ID per risolvere le parità di data. In PostgreSQL `DISTINCT ON` tiene la prima riga del gruppo. Con `ROW_NUMBER()` posso numerare le righe e scegliere la prima o le prime tre. Con una `LEFT JOIN` della tabella su sé stessa cerco l’ordine che non ha successori.
+
 **Per approfondire** · [CTE e materializzazione](https://www.postgresql.org/docs/17/queries-with.html) · [Funzioni finestra](https://www.postgresql.org/docs/17/tutorial-window.html) · [LAG e LEAD](https://www.postgresql.org/docs/17/functions-window.html) · [Confronti tra righe](https://www.postgresql.org/docs/17/functions-comparisons.html) · [LIMIT e OFFSET](https://www.postgresql.org/docs/17/queries-limit.html) · [DISTINCT ON](https://www.postgresql.org/docs/17/sql-select.html)
 
 <details>
@@ -1011,6 +1139,10 @@ Il risultato è una riga con `id = 7` e `disponibilita = 3`. Se fosse rimasto un
 
 `BEGIN` apre una transazione. Qui `ROLLBACK` annulla la modifica e ripristina i cinque pezzi per ripetere la prova. Il valore letto con `RETURNING` descrive l'esito dell'istruzione. Per confermare la transazione servirebbe `COMMIT`.
 
+> **Risposta da colloquio**
+>
+> Con `RETURNING` posso ottenere i dati delle righe modificate senza eseguire una seconda query. Lo userei dopo un `INSERT` per recuperare l’ID generato, dopo un `UPDATE` per conoscere la disponibilità residua e dopo un `DELETE` per sapere quali dati ho eliminato. Se il filtro non trova righe, anche il risultato è vuoto.
+
 ### Come funziona `INSERT ... ON CONFLICT DO UPDATE` e quale ruolo svolge la pseudo-tabella `EXCLUDED`?
 
 Un **upsert** combina inserimento e aggiornamento. Se la chiave è nuova si inserisce una riga. Se è già presente, `ON CONFLICT` stabilisce come risolvere il conflitto. Questo evita la gara tra due richieste che controllano entrambe l'assenza del prodotto e poi tentano di inserirlo.
@@ -1036,6 +1168,10 @@ RETURNING sku, pezzi;
 
 **Cosa succede ripetendo l'ultima istruzione?** Il totale sale a 11. L'operazione è atomica, ma ripeterla cambia ancora il risultato. Se quei tre pezzi sono la stessa consegna già registrata, serve anche un identificativo univoco della consegna.
 
+> **Risposta da colloquio**
+>
+> Con `INSERT ... ON CONFLICT DO UPDATE` PostgreSQL prova a inserire la riga e, se incontra il conflitto di unicità indicato, aggiorna quella esistente. La scelta avviene in modo atomico anche con richieste concorrenti. `EXCLUDED` rappresenta la riga proposta per l’inserimento. Se ho cinque pezzi e ne arrivano tre, posso sommare `EXCLUDED.pezzi` alla giacenza attuale e ottenere otto.
+
 ### Quali vincoli o indici servono per individuare in modo affidabile un conflitto durante un upsert?
 
 Parto dalla regola che definisce un duplicato. Se due negozi possono vendere lo stesso articolo, esiste una giacenza per ogni coppia negozio e prodotto. Imporre l'unicità del solo prodotto impedirebbe al secondo negozio di registrarlo.
@@ -1057,6 +1193,10 @@ SET pezzi = EXCLUDED.pezzi;
 Qui 12 indica la nuova quantità totale. Ripetendo il comando rimangono 12 pezzi. Con `ON CONFLICT (prodotto_id)` PostgreSQL segnalerebbe un errore, perché manca una regola di unicità sul solo prodotto.
 
 Per `DO UPDATE` occorre una chiave primaria, un vincolo `UNIQUE` oppure un indice univoco compatibile con il conflitto indicato. L'unicità deve essere verificabile subito, quindi i vincoli differibili sono esclusi. Un indice ordinario accelera la ricerca, ma permette duplicati. Ho usato `NOT NULL` perché, con il comportamento predefinito di `UNIQUE`, più righe contenenti `NULL` potrebbero sfuggire al controllo.
+
+> **Risposta da colloquio**
+>
+> Per un upsert con `DO UPDATE` devo definire cosa rende due righe duplicate. Serve una chiave primaria, un vincolo `UNIQUE` o un indice univoco che corrisponda alla chiave indicata in `ON CONFLICT`. Il controllo di unicità deve essere immediato. Per le scorte di più negozi renderei univoca la coppia negozio e prodotto, con entrambi i campi obbligatori.
 
 ### Qual è la differenza tra salvare molte righe singolarmente, con batch JDBC e con `COPY`?
 
@@ -1084,6 +1224,10 @@ ps.executeBatch();
 
 `addBatch()` memorizza i parametri correnti. `executeBatch()` invia il lavoro accumulato. **La dimensione del batch e i confini della transazione sono due scelte distinte.** Più batch possono appartenere alla stessa transazione. Per annullarli insieme in caso di errore, serve una transazione esplicita con gestione del rollback.
 
+> **Risposta da colloquio**
+>
+> Con gli inserimenti singoli il programma invia un comando alla volta e attende ogni risposta. Con un batch JDBC raggruppo le operazioni in Java e riduco gli scambi con il database. Per caricare un file molto grande userei `COPY`, che trasferisce le righe in un unico flusso. La scelta di quando confermare la transazione resta separata dalla dimensione del batch.
+
 ### Come gestiresti l'importazione di grandi volumi di dati limitando lock, transazioni troppo lunghe ed errori parziali?
 
 Prima chiarirei se l'applicazione può vedere l'importazione a metà. Per aggiornare un catalogo di prezzi che devono entrare in vigore insieme adotterei una strategia diversa rispetto all'importazione di eventi indipendenti.
@@ -1094,6 +1238,10 @@ Prima chiarirei se l'applicazione può vedere l'importazione a metà. Per aggior
 4. Per il catalogo preparo invece una nuova versione completa, la verifico e cambio in un'unica transazione il riferimento alla versione attiva. Le letture devono usare quel riferimento.
 
 Controllo infine che i conteggi tornino. Se leggo 10.000 righe, ne applico 9.980 e ne scarto 20, devo poter ricostruire il motivo di ogni scarto. In PostgreSQL 17 l'opzione `ON_ERROR ignore` di `COPY FROM` può saltare errori di conversione nei formati testo e CSV (*Comma-Separated Values*, valori separati da virgole). Una violazione di chiave esterna può comunque interrompere il comando.
+
+> **Risposta da colloquio**
+>
+> Caricherei i dati con `COPY` in una tabella di appoggio, controllerei duplicati e valori non validi e registrerei il motivo degli scarti. Per righe indipendenti userei transazioni brevi, liberando presto i blocchi e salvando i progressi per ripartire dopo un errore. Se tutti i prezzi devono cambiare insieme, preparerei un nuovo listino e lo attiverei in un’unica transazione.
 
 **Per approfondire** · [RETURNING](https://www.postgresql.org/docs/17/dml-returning.html) · [INSERT e ON CONFLICT](https://www.postgresql.org/docs/17/sql-insert.html) · [Caricamenti massivi](https://www.postgresql.org/docs/17/populate.html) · [COPY](https://www.postgresql.org/docs/17/sql-copy.html) · [PreparedStatement](https://docs.oracle.com/en/java/javase/21/docs/api/java.sql/java/sql/PreparedStatement.html).
 
@@ -1134,6 +1282,10 @@ Il costo si paga in tre momenti.
 
 Con i soli quattro ordini del laboratorio, leggere tutta la tabella può costare meno. Gli esempi di indici di questi capitoli sono alternative da valutare su carichi reali.
 
+> **Risposta da colloquio**
+>
+> Un indice permette di trovare le righe senza dover esaminare tutta la tabella e può fornire i risultati già ordinati. Occupa spazio su disco e richiede lavoro aggiuntivo per mantenere le voci aggiornate quando i dati cambiano. Prima di crearlo valuterei quanto tempo risparmio sulle letture più frequenti e quanto rallento le scritture.
+
 ### Come funziona un indice B-tree e per quali operatori è generalmente adatto?
 
 Un **B-tree** è un albero bilanciato che mantiene ordinate le chiavi. È il tipo creato da `CREATE INDEX` quando non specifichi un metodo. «Bilanciato» significa che tutte le pagine finali, chiamate *foglie*, si trovano alla stessa profondità.
@@ -1155,6 +1307,10 @@ ORDER BY prezzo;
 
 L'ordinamento rende il B-tree adatto a `=`, `<`, `<=`, `>`, `>=` e a intervalli come `BETWEEN`, che include entrambi gli estremi. Può aiutare anche con `IN`, `IS NULL` e `ORDER BY`. Se il filtro restituisce quasi tutta la tabella, il vantaggio della ricerca iniziale si riduce.
 
+> **Risposta da colloquio**
+>
+> Un B-tree è un albero bilanciato che mantiene le chiavi ordinate. PostgreSQL parte dalla radice e segue i riferimenti fino alle pagine finali, chiamate foglie. Per cercare prezzi tra 10 e 12 euro, individua il primo valore utile e scorre le chiavi fino a superare 12. È adatto a uguaglianze, confronti, intervalli con `BETWEEN` e ordinamenti con `ORDER BY`.
+
 ### Quali differenze ci sono tra indici B-tree, Hash, GIN, GiST, SP-GiST e BRIN?
 
 Scelgo l'indice a partire dalla domanda che dovrà risolvere. Cercare una data precisa, verificare se un documento contiene una proprietà e trovare intervalli sovrapposti richiedono operazioni diverse.
@@ -1169,6 +1325,10 @@ Scelgo l'indice a partire dalla domanda che dovrà risolvere. Cercare una data p
 | BRIN (*Block Range Index*) | Riassume gruppi di pagine fisicamente vicine | Eventi di un giorno in un archivio scritto in ordine temporale |
 
 GiST e SP-GiST sono famiglie di strategie. Per sapere quali ricerche accelerano bisogna controllare che il tipo della colonna e l'operatore SQL siano supportati. Anche per una semplice uguaglianza partirei dal B-tree, che rimane utile per intervalli e ordinamenti.
+
+> **Risposta da colloquio**
+>
+> Il B-tree supporta uguaglianze, intervalli e ordinamenti, mentre Hash serve solo per l’uguaglianza. GIN cerca elementi dentro documenti o array. GiST permette, per esempio, di cercare intervalli sovrapposti, mentre SP-GiST suddivide lo spazio di ricerca in regioni ed è utile per dati come i punti geometrici. BRIN riassume gruppi di pagine e conviene quando valori simili sono fisicamente vicini.
 
 ### Quando useresti un indice GIN su una colonna `jsonb` o su un array?
 
@@ -1188,6 +1348,10 @@ WHERE caratteristiche @> '{"colore": "nero"}'::jsonb;
 Se avessi una colonna `etichette text[]`, cioè un elenco di testi, potrei indicizzarla con GIN e cercare `etichette @> ARRAY['fragile']`.
 
 E se mi servissero i prodotti con almeno 8 GB di memoria? `(caratteristiche ->> 'ram_gb')::integer >= 8` estrae del testo, lo converte e confronta numeri. Per quella ricerca valuterei un B-tree sull'espressione, assicurandomi che i dati siano convertibili. Più elementi contiene ogni documento, più lavoro può richiedere mantenere il GIN durante le scritture.
+
+> **Risposta da colloquio**
+>
+> Userei GIN per cercare i prodotti che contengono una certa coppia chiave e valore in un documento `jsonb` oppure una specifica etichetta in un array. È un indice invertito, cioè permette di risalire dagli elementi alle righe che li contengono. Per confrontare un numero estratto dal documento con una soglia valuterei invece un B-tree sull’espressione numerica.
 
 ### Quando un indice BRIN può essere più conveniente di un B-tree?
 
@@ -1209,6 +1373,10 @@ Per una data, la strategia predefinita registra minimo e massimo per gruppi di p
 Nel secondo gruppo potrebbero esserci soltanto eventi del 3 e del 5. PostgreSQL deve quindi ricontrollare le righe candidate. Il risultato finale resta esatto.
 
 Il vantaggio è lo spazio ridotto, perché un riepilogo copre molte pagine. Se arrivano continuamente eventi storici in ordine casuale, gli intervalli tendono a sovrapporsi e si esclude poco. Per localizzare con precisione poche righe o produrre risultati già ordinati valuterei un B-tree.
+
+> **Risposta da colloquio**
+>
+> Sceglierei BRIN per una tabella molto grande in cui l’ordine fisico delle righe rispecchia quello dei valori, per esempio un archivio di eventi inseriti in ordine temporale. Registrando le date minime e massime per gruppi di pagine, BRIN occupa meno spazio di un B-tree. PostgreSQL scarta i gruppi incompatibili con l’intervallo cercato e ricontrolla le righe nei gruppi rimasti.
 
 ### Qual è la differenza tra un indice parziale e un indice su espressione?
 
@@ -1241,6 +1409,10 @@ WHERE lower(email) = lower('ANNA@example.com');
 
 Il calcolo avviene quando si crea o si aggiorna la voce d'indice. Le due tecniche si possono combinare aggiungendo un filtro a un indice su espressione.
 
+> **Risposta da colloquio**
+>
+> Un indice parziale contiene soltanto le righe che rispettano una condizione, per esempio gli ordini ancora da elaborare. Un indice su espressione conserva il risultato di un calcolo, come `lower(email)` per cercare un indirizzo ignorando maiuscole e minuscole. Posso combinare le due tecniche, per esempio indicizzando l’email in minuscolo dei soli utenti attivi.
+
 ### Quando sceglieresti `CREATE INDEX CONCURRENTLY` e quali compromessi comporta?
 
 Per osservare la differenza usa una [tabella ordinaria di prova](#condiviso). Sulle tabelle temporanee la costruzione avviene sempre in modalità ordinaria.
@@ -1266,6 +1438,10 @@ WHERE indrelid = 'ordini'::regclass;
 ```
 
 `pg_index` è il catalogo degli indici. La conversione `::regclass` permette di passare dal nome di un oggetto al suo identificativo interno e di mostrarne il nome nei risultati.
+
+> **Risposta da colloquio**
+>
+> Userei `CREATE INDEX CONCURRENTLY` su una tabella in produzione quando inserimenti, aggiornamenti e cancellazioni devono poter continuare durante la costruzione dell’indice. Servono due scansioni della tabella e può essere necessario attendere transazioni in corso, quindi l’operazione può durare di più. La eseguirei fuori da un blocco di transazione e, in caso di errore, controllerei se è rimasto un indice invalido.
 
 **Per approfondire** · [Tipi di indice](https://www.postgresql.org/docs/17/indexes-types.html) · [B-tree](https://www.postgresql.org/docs/17/btree.html) · [GIN](https://www.postgresql.org/docs/17/gin.html) · [BRIN](https://www.postgresql.org/docs/17/brin.html) · [Indici su espressione](https://www.postgresql.org/docs/17/indexes-expressional.html) · [Indici parziali](https://www.postgresql.org/docs/17/indexes-partial.html) · [CREATE INDEX](https://www.postgresql.org/docs/17/sql-createindex.html).
 
@@ -1301,6 +1477,10 @@ Una condizione di uguaglianza sulla prima colonna individua un gruppo. Un interv
 
 Dalla versione 18 l'ottimizzazione *skip scan* può effettuare più ricerche mirate, ad esempio quando esistono pochi valori distinti della prima colonna. Il vantaggio dipende dai dati. Se la ricerca principale riguarda le date di tutti i clienti, valuterei un indice che inizi per data.
 
+> **Risposta da colloquio**
+>
+> Un B-tree composto ordina le voci per la prima colonna e, a parità di valore, per la seconda e così via. Un indice su `(cliente_id, created_at)` raggruppa gli ordini di ogni cliente per data. È efficace quando cerco gli ordini di un cliente in un intervallo, mentre filtrando solo per data potrei dover esaminare molti gruppi.
+
 ### Come progetteresti un indice per una query con uguaglianze, un intervallo temporale e un `ORDER BY`?
 
 Parto dalla schermata da alimentare. Vogliamo i venti ordini pagati più recenti di Anna nel mese di giugno, usando i confini del mese in tempo universale coordinato (UTC).
@@ -1327,6 +1507,10 @@ I primi due campi individuano il gruppo del cliente e dello stato richiesti. La 
 
 Se omettessi spesso lo stato, le date rimarrebbero raggruppate per stato. Per quella variante valuterei `(cliente_id, created_at DESC, id DESC)`. La scelta dipende anche dalle altre query che dovranno usare l'indice.
 
+> **Risposta da colloquio**
+>
+> Per cercare gli ultimi ordini pagati di un cliente in un mese, metterei prima le colonne filtrate per uguaglianza, poi la data in ordine decrescente e infine l’ID per distinguere gli ordini con la stessa data. Così PostgreSQL può restringere la ricerca all’intervallo richiesto e, con `LIMIT`, fermarsi appena trova abbastanza righe. Verificherei il piano con `EXPLAIN ANALYZE`.
+
 ### Quando un indice può soddisfare l'ordinamento evitando un nodo `Sort`?
 
 Un nodo `Sort` è il passaggio in cui PostgreSQL prende le righe prodotte da un'altra operazione e le riordina. Può evitarlo se il percorso di lettura restituisce già le righe nella sequenza richiesta.
@@ -1342,6 +1526,10 @@ Considera un B-tree su `(cliente_id, created_at, id)` con ordinamento crescente 
 Conta anche la posizione dei valori mancanti. Una colonna con ordinamento predefinito viene letta come `ASC NULLS LAST` in avanti e `DESC NULLS FIRST` all'indietro.
 
 L'indice è particolarmente utile con `LIMIT`. Se serve quasi tutta la tabella, PostgreSQL può preferire leggerla in sequenza e ordinarla dopo. Mantengo sempre `ORDER BY` nella query quando l'ordine è un requisito.
+
+> **Risposta da colloquio**
+>
+> PostgreSQL può evitare il nodo `Sort` se, tenuto conto delle colonne fissate per uguaglianza, la scansione del B-tree rispetta la clausola `ORDER BY`, compresa la posizione dei `NULL`. Può leggere l’indice anche all’indietro, ma così inverte tutte le direzioni. Per ordinare una data in senso decrescente e un ID in senso crescente, valuterei un indice con direzioni miste.
 
 ### Cos'è un covering index realizzato con `INCLUDE` e quando può favorire un index-only scan?
 
@@ -1365,6 +1553,10 @@ PostgreSQL può quindi scegliere un **Index Only Scan**, un'operazione che ricav
 
 Il vantaggio ha un costo. L'indice cresce e ogni modifica del totale richiede manutenzione. Aggiungerei colonne piccole e consultate spesso, evitando di copiare indiscriminatamente interi documenti JSONB.
 
+> **Risposta da colloquio**
+>
+> Un indice copre una query quando contiene tutti i dati che le servono. Con `INCLUDE` posso aggiungere, per esempio, il totale da mostrare senza usarlo come chiave di ricerca o di ordinamento. Questo può favorire un `Index Only Scan`, soprattutto se PostgreSQL riesce a verificare la visibilità delle righe senza consultare le pagine della tabella.
+
 ### Quali condizioni legate alla visibility map possono richiedere accessi alla heap anche durante un index-only scan?
 
 L'**heap** contiene le versioni fisiche delle righe. Anche se l'indice contiene le colonne richieste, PostgreSQL deve escludere le versioni che la transazione non può vedere, per esempio una modifica di un'altra sessione ancora in corso.
@@ -1384,6 +1576,10 @@ Index Only Scan using idx_ordini_riepilogo on ordini
 ```
 
 Sono state necessarie 37 verifiche nell'heap. Non significa che siano avvenute 37 letture fisiche dal disco. Più verifiche possono coinvolgere la stessa pagina, magari già in memoria.
+
+> **Risposta da colloquio**
+>
+> La visibility map indica per quali pagine della tabella PostgreSQL ha la certezza che tutte le righe siano visibili a ogni transazione. Una modifica recente può togliere questa garanzia. Anche con un `Index Only Scan`, PostgreSQL deve allora verificare la visibilità delle righe interessate nella tabella. In `EXPLAIN ANALYZE` guarderei il contatore `Heap Fetches` per quantificare questi accessi.
 
 ### Come influiscono cardinalità, selettività e distribuzione dei valori sulla convenienza di un indice?
 
@@ -1413,6 +1609,10 @@ WHERE schemaname = (
 
 La sottoquery ricava lo schema effettivo della tabella `ordini` da due cataloghi di sistema, anche se la tabella è temporanea. `pg_stats` espone stime raccolte da `ANALYZE`. Gli ultimi due campi elencano valori frequenti e rispettive frequenze. Se `n_distinct` è negativo, il suo valore assoluto è la frazione stimata di valori distinti rispetto al numero di righe.
 
+> **Risposta da colloquio**
+>
+> La cardinalità di una colonna indica quanti valori distinti contiene. Più è piccola la frazione di righe che soddisfano un filtro, più quel filtro è selettivo. Conta anche la distribuzione. Con due soli stati, un indice può essere molto utile per trovare lo 0,1% di ordini ancora da gestire e poco utile per recuperare tutti gli altri.
+
 ### Come individueresti indici ridondanti, poco usati o costosi da mantenere prima di eliminarli?
 
 Partirei dalle statistiche degli indici della tabella. Mi interessa confrontare la frequenza d'uso con lo spazio occupato e la funzione di ciascun indice.
@@ -1432,6 +1632,10 @@ ORDER BY pg_relation_size(s.indexrelid) DESC;
 **Uno zero è un indizio.** Verificherei da quando osservo le statistiche, se sono state azzerate, se esistono letture sulle repliche e se il periodo comprende elaborazioni rare, per esempio la chiusura del mese. Controllerei anche eventuali vincoli di unicità e chiavi primarie.
 
 Un indice su `(cliente_id, created_at)` può servire anche ricerche per solo cliente, ma quello su `(cliente_id)` è più piccolo. Prima di eliminarlo confronterei in un ambiente di prova i piani delle letture più importanti, i tempi di scrittura e lo spazio occupato, mantenendo la definizione per poterlo ricreare.
+
+> **Risposta da colloquio**
+>
+> Controllerei frequenza e data dell’ultimo utilizzo in `pg_stat_user_indexes`, dimensioni e definizioni degli indici. Prima di considerare un indice superfluo verificherei se protegge un vincolo, serve a elaborazioni periodiche o sembra inutilizzato perché le statistiche sono state azzerate. Per indici simili confronterei in un ambiente di prova i piani delle letture e i tempi di scrittura con e senza l’indice.
 
 **Per approfondire** · [Indici multicolonna](https://www.postgresql.org/docs/17/indexes-multicolumn.html) · [Skip scan in PostgreSQL 18](https://www.postgresql.org/docs/18/indexes-multicolumn.html) · [Ordinamento](https://www.postgresql.org/docs/17/indexes-ordering.html) · [Index-only scan](https://www.postgresql.org/docs/17/indexes-index-only-scans.html) · [Visibility map](https://www.postgresql.org/docs/17/storage-vm.html) · [Statistiche delle colonne](https://www.postgresql.org/docs/17/view-pg-stats.html) · [Utilizzo degli indici](https://www.postgresql.org/docs/17/monitoring-stats.html).
 
@@ -1471,6 +1675,10 @@ Il piano ti mostra il lavoro fatto per trovare gli ordini 41 e 42. Per vedere gl
 
 **Attenzione alle scritture.** Con `EXPLAIN ANALYZE DELETE ...` le righe vengono davvero cancellate. Studia le scritture su dati di prova. Un `ROLLBACK` può annullare le modifiche alle tabelle, ma un valore già ottenuto da una sequenza rimane consumato.
 
+> **Risposta da colloquio**
+>
+> Con `EXPLAIN` vedo il piano scelto da PostgreSQL e i costi stimati senza eseguire la query. Con `EXPLAIN ANALYZE` la eseguo davvero e confronto le stime con i tempi e le righe effettive. Con `EXPLAIN (ANALYZE, BUFFERS)` vedo anche gli accessi alle pagine in memoria, le letture e l’uso di file temporanei.
+
 ### Come interpreteresti `cost`, `rows`, `width` e i tempi effettivi di un piano?
 
 Un **costo stimato** serve a confrontare piani alternativi per la stessa query. Il **tempo effettivo** è ciò che hai misurato in una specifica esecuzione. Ecco un possibile estratto didattico per la query precedente. I numeri possono cambiare tra installazioni.
@@ -1488,6 +1696,10 @@ Seq Scan on ordini  (cost=0.00..1.05 rows=2 width=14)
 
 Se `loops=100`, tempi e righe effettivi sono medie per esecuzione. Una media di 2 righe significa circa 200 righe restituite complessivamente. Evita di sommare i tempi di tutti i nodi perché il tempo del padre include già quello dei figli. Per la durata complessiva sul server cerca `Execution Time`.
 
+> **Risposta da colloquio**
+>
+> `cost` indica il costo stimato di avvio e quello totale in unità convenzionali. `rows` stima quante righe usciranno dal nodo e `width` quanti byte occuperà in media ciascuna. In `actual time` leggo i millisecondi fino alla prima riga e fino alla fine. Se il nodo viene eseguito più volte, i tempi e le righe effettive sono medie per esecuzione.
+
 ### Quali differenze ci sono tra `Seq Scan`, `Index Scan`, `Index Only Scan` e `Bitmap Heap Scan`?
 
 Immagina di cercare gli ordini di Anna. Le righe della tabella si trovano nell'**heap**, l'insieme delle pagine che contengono i dati. Un indice può indicare dove cercare. Le strategie cambiano in base al numero di risultati attesi e a quanto sono dispersi.
@@ -1502,6 +1714,10 @@ Immagina di cercare gli ordini di Anna. Le righe della tabella si trovano nell'*
 Nel quarto caso un `Bitmap Index Scan` costruisce prima una mappa delle posizioni candidate. Più mappe possono essere combinate.
 
 In un `Index Only Scan` controlla `Heap Fetches`. Se vale 30, il server ha dovuto consultare l'heap 30 volte per verificare la visibilità. La *visibility map*, che segnala le pagine visibili a tutti, non bastava per quei controlli.
+
+> **Risposta da colloquio**
+>
+> Con `Seq Scan` PostgreSQL percorre la tabella, mentre con `Index Scan` trova nell’indice i riferimenti alle righe da leggere. Con `Index Only Scan` ricava i dati dall’indice, ma può dover consultare la tabella per verificare la visibilità delle righe. Con `Bitmap Heap Scan` usa una mappa delle posizioni candidate per raggruppare le letture per pagina.
 
 ### Come funzionano i join `Nested Loop`, `Hash Join` e `Merge Join`?
 
@@ -1521,6 +1737,10 @@ Nei dati di esempio trovi 41 e 42, entrambi di Anna. Ecco tre modi di ottenere q
 3. **Merge Join**. Percorre due insiemi ordinati per la chiave di unione. Avanza sul lato con la chiave minore e abbina quelle uguali. È interessante se due indici forniscono già l'ordine necessario.
 
 La stessa query può cambiare algoritmo al crescere dei dati.
+
+> **Risposta da colloquio**
+>
+> Con un `Nested Loop` PostgreSQL cerca le corrispondenze per ogni riga del primo insieme. È efficace con poche righe e un indice adatto sul secondo insieme. Un `Hash Join` costruisce una tabella di ricerca su un lato e la consulta per l’altro. Un `Merge Join` scorre entrambi gli insiemi ordinati per la chiave comune e abbina i valori uguali.
 
 ### Quali informazioni ricaveresti dai nodi `Sort`, `Aggregate`, `HashAggregate` e `Materialize`?
 
@@ -1544,6 +1764,10 @@ Prima si calcola una somma per cliente. Poi si ordinano le somme. Il report rest
 
 Il piano reale può includere solo alcuni di questi nodi.
 
+> **Risposta da colloquio**
+>
+> In `Sort` controllo per quali colonne vengono ordinate le righe e se l’ordinamento ha richiesto file su disco. `Aggregate` può calcolare un totale complessivo, mentre `HashAggregate` usa una tabella di ricerca per mantenere un risultato per gruppo. In quel caso verifico memoria e numero di lotti. `Materialize` conserva temporaneamente le righe per rileggerle senza ripetere il calcolo.
+
 ### Perché PostgreSQL può scegliere una scansione sequenziale anche se esiste un indice?
 
 L'indice ha un costo di consultazione. Dopo averlo letto, PostgreSQL può dover raggiungere molte pagine diverse della tabella. Se finirà per leggerle quasi tutte, percorrerle una volta in sequenza può richiedere meno lavoro.
@@ -1558,6 +1782,10 @@ EXPLAIN SELECT * FROM ordini WHERE stato = 'CONTESTATO';
 Con i quattro ordini dell'esercizio potresti osservare due `Seq Scan` anche dopo aver creato l'indice. Basta pochissimo lavoro per leggere tutta la tabella.
 
 **Come distinguere una scelta ragionevole da una stima sbagliata?** Confronta `rows` stimato ed effettivo. Se il planner prevedeva 950.000 risultati e ne trovi 50, controlla prima le statistiche. Se le stime sono corrette, verifica anche se il filtro usa operatori ed espressioni compatibili con l'indice disponibile.
+
+> **Risposta da colloquio**
+>
+> PostgreSQL confronta i costi stimati delle alternative. Su una tabella piccola o quando il filtro seleziona quasi tutte le righe, leggere direttamente le pagine in sequenza può costare meno che consultare l’indice e poi raggiungere le righe sparse nella tabella. Se la scelta mi sorprende, verifico con `EXPLAIN ANALYZE` quanto le righe stimate si avvicinino a quelle effettive.
 
 ### Come influiscono le statistiche raccolte da `ANALYZE` e le extended statistics sulla scelta dei piani?
 
@@ -1576,6 +1804,10 @@ ANALYZE ordini;
 
 Le **statistiche estese** descrivono combinazioni frequenti (*most common values*, `mcv`), dipendenze fra colonne e numero di combinazioni distinte. `CREATE STATISTICS` specifica cosa osservare. `ANALYZE` raccoglie i dati. Verifica poi se la stima è migliorata.
 
+> **Risposta da colloquio**
+>
+> `ANALYZE` raccoglie informazioni sulla distribuzione dei valori che PostgreSQL usa per stimare quante righe soddisferanno un filtro e scegliere come leggerle o unirle. Se due colonne sono correlate, trattarle come indipendenti può falsare le stime. Con `CREATE STATISTICS` indico quali colonne studiare insieme, poi eseguo `ANALYZE` per raccogliere le statistiche estese.
+
 ### Come analizzeresti una query lenta distinguendo problemi di indici, I/O, ordinamenti, memoria e lock?
 
 Per prima cosa distinguerei il tempo dell'intera richiesta Java da quello trascorso sul database. Una richiesta di cinque secondi potrebbe impiegarne quattro in attesa di una connessione. Riprodurrei il problema con gli stessi parametri e volumi simili.
@@ -1586,6 +1818,10 @@ Per prima cosa distinguerei il tempo dell'intera richiesta Java da quello trasco
 4. **Memoria.** Guardo `temp read/written`, ordinamenti su disco e lotti degli hash. Prima di aumentare `work_mem` considero quante operazioni e sessioni possono consumare memoria insieme.
 
 Infine cambio una cosa alla volta, ripeto la misura e controllo che il risultato rimanga corretto.
+
+> **Risposta da colloquio**
+>
+> Partirei da `pg_stat_activity` per capire se la query sta aspettando un lock. Con `EXPLAIN (ANALYZE, BUFFERS)` confronterei righe stimate ed effettive, pagine lette e uso di file temporanei. Una scansione che scarta molte righe può suggerire un indice. Un ordinamento che usa il disco mi porterebbe a verificare la memoria disponibile per quella operazione.
 
 **Per approfondire** · [Leggere un piano](https://www.postgresql.org/docs/17/using-explain.html) · [EXPLAIN](https://www.postgresql.org/docs/17/sql-explain.html) · [Algoritmi di join](https://www.postgresql.org/docs/17/planner-optimizer.html) · [Statistiche](https://www.postgresql.org/docs/17/planner-stats.html) · [Memoria per operazione](https://www.postgresql.org/docs/17/runtime-config-resource.html) · [Index-only scan](https://www.postgresql.org/docs/17/indexes-index-only-scans.html)
 
@@ -1629,6 +1865,10 @@ Le iniziali **ACID** riassumono quattro proprietà.
 
 Il rollback del database non annulla un pagamento già effettuato tramite un servizio esterno.
 
+> **Risposta da colloquio**
+>
+> Una transazione raggruppa operazioni da confermare o annullare insieme, come creare un ordine e prenotare la merce. Questa è l’atomicità. La consistenza richiede che i dati rispettino i vincoli definiti, mentre l’isolamento regola quali modifiche possono vedere le transazioni concorrenti. La durabilità garantisce che le modifiche confermate sopravvivano a un arresto improvviso del server.
+
 ### Cos'è MVCC e perché PostgreSQL conserva versioni diverse di una riga?
 
 **MVCC** significa *Multi-Version Concurrency Control*, cioè controllo della concorrenza attraverso più versioni dei dati. PostgreSQL separa la riga logica, per esempio il prodotto 7, dalle sue versioni fisiche, che possono riportare quantità diverse.
@@ -1653,6 +1893,10 @@ B vede ancora cinque pezzi senza dover aspettare A. Se A esegue `ROLLBACK`, la m
 
 Conservare la versione precedente consente ai lettori di ottenere dati coerenti mentre altri modificano la tabella. **Due scritture sulla stessa riga possono comunque bloccarsi a vicenda.**
 
+> **Risposta da colloquio**
+>
+> MVCC è il meccanismo con cui PostgreSQL gestisce la concorrenza mantenendo più versioni della stessa riga. Quando una transazione aggiorna un prodotto, crea una nuova versione. Un’altra transazione può continuare a leggere la precedente se è quella visibile per lei, senza aspettare che la scrittura termini. Due aggiornamenti sulla stessa riga possono comunque bloccarsi a vicenda.
+
 ### Come determina PostgreSQL quali versioni delle righe sono visibili a una transazione?
 
 Una **snapshot** è una fotografia logica della visibilità dei dati. Per crearla PostgreSQL registra informazioni sulle transazioni in corso e sui loro identificativi. Non deve copiare la tabella.
@@ -1671,6 +1915,10 @@ WHERE id = 7;
 Per una normale lettura, semplificando, PostgreSQL verifica che la creazione sia visibile alla snapshot e che non sia visibile una successiva eliminazione o sostituzione. Considera anche le operazioni precedenti della propria transazione e l'esito delle altre, comprese quelle annullate.
 
 Se A stava ancora modificando la disponibilità quando B ha acquisito la snapshot, il successivo commit di A non cambia quella fotografia. Il momento in cui B acquisisce una nuova fotografia dipende dal livello di isolamento. Per questo confrontare soltanto i numeri degli identificativi non basta.
+
+> **Risposta da colloquio**
+>
+> PostgreSQL confronta i dati di ogni versione della riga con lo snapshot, cioè la fotografia delle transazioni visibili alla lettura. Usa `xmin` per risalire a chi ha creato la versione e controlla `xmax` per capire se è stata eliminata o sostituita. Se la modifica di un’altra transazione è ancora in corso, una lettura ordinaria vede la versione precedente già confermata.
 
 ### Qual è la differenza tra `READ COMMITTED`, `REPEATABLE READ` e `SERIALIZABLE` in PostgreSQL?
 
@@ -1696,6 +1944,10 @@ Il **livello di isolamento** stabilisce quali effetti delle operazioni concorren
 
 Ora una nuova lettura vede 4. Ripristina la disponibilità a 5 nel database di prova e ripeti con `READ COMMITTED`. Al passo 6 otterrai 4. In PostgreSQL il livello `READ UNCOMMITTED` si comporta come `READ COMMITTED`.
 
+> **Risposta da colloquio**
+>
+> Con `READ COMMITTED`, il livello predefinito, ogni `SELECT` ordinaria vede i dati confermati all’inizio dell’istruzione. Con `REPEATABLE READ` le letture della transazione condividono la stessa fotografia, oltre alle proprie modifiche. `SERIALIZABLE` aggiunge controlli e può interrompere una transazione per garantire che l’effetto complessivo equivalga a eseguire le transazioni una alla volta in qualche ordine.
+
 ### Che cosa sono dirty read, non-repeatable read, phantom read e serialization anomaly?
 
 Un'**anomalia** è un effetto che puoi osservare quando più transazioni si sovrappongono. Per distinguerle chiediti che cosa è cambiato.
@@ -1714,6 +1966,10 @@ Un'**anomalia** è un effetto che puoi osservare quando più transazioni si sovr
 
 Un dettaglio importante per il colloquio è che PostgreSQL impedisce le letture fantasma già con `REPEATABLE READ`, offrendo una garanzia più forte del minimo richiesto dallo standard SQL.
 
+> **Risposta da colloquio**
+>
+> Una dirty read è la lettura di modifiche altrui ancora da confermare, che PostgreSQL impedisce sempre. Nella non-repeatable read rileggo la stessa riga e trovo valori diversi, mentre nella phantom read cambia l’insieme delle righe che soddisfano un filtro. Una serialization anomaly si verifica quando nessun ordine di esecuzione sequenziale delle transazioni confermate potrebbe produrre il risultato osservato.
+
 ### Quali anomalie può prevenire `SERIALIZABLE` e come gestiresti un errore `serialization_failure`?
 
 Immagina che Anna e Luca siano entrambi reperibili e che debba rimanere **almeno una persona in servizio**. Ogni operazione di uscita controlla prima che i reperibili siano almeno due.
@@ -1727,6 +1983,10 @@ Questa anomalia si chiama *write skew*. In qualunque esecuzione sequenziale, la 
 L'applicazione riceve il codice di errore standard **SQLSTATE `40001`**. Anche `REPEATABLE READ` può restituirlo in caso di aggiornamenti concorrenti.
 
 In Java ripartirei con una **nuova transazione** che ripete lettura, decisione, aggiornamento e commit. Ripetere solo l'ultimo `UPDATE` ignorerebbe il nuovo conteggio. Limiterei i tentativi e introdurrei una breve attesa variabile. Il ciclo deve includere il commit, dove l'errore può emergere, ed evitare di ripetere effetti esterni come l'invio di un messaggio.
+
+> **Risposta da colloquio**
+>
+> `SERIALIZABLE` impedisce anche anomalie come il write skew, in cui due transazioni leggono gli stessi dati e modificano righe diverse violando insieme una regola. Se ricevo `serialization_failure`, codice `40001`, riprovo l’intera operazione in una nuova transazione, comprese le letture e le decisioni. Limito i tentativi e faccio attenzione a non ripetere effetti esterni come un addebito.
 
 ### Perché una transazione lunga può interferire con il recupero delle versioni obsolete delle righe?
 
@@ -1747,6 +2007,10 @@ ORDER BY xact_start;
 `pid` identifica il processo. `xact_start` indica quando è iniziata la transazione. `backend_xmin` aiuta a capire se la sessione mantiene un limite di visibilità vecchio. La sola durata non prova che stia trattenendo versioni.
 
 Controllerei soprattutto le sessioni `idle in transaction`, in attesa dell'applicazione con una transazione aperta. Eviterei di lasciare una transazione aperta mentre si attende una risposta HTTP, un input dell'utente o l'elaborazione di un file.
+
+> **Risposta da colloquio**
+>
+> Una transazione lunga può mantenere una fotografia dei dati che richiede ancora vecchie versioni delle righe. Finché quelle versioni possono servirle, `VACUUM` deve rinviarne la rimozione. Lo spazio rimane occupato e la tabella può crescere. Cercherei in `pg_stat_activity` le transazioni aperte da molto tempo, soprattutto quelle ferme in attesa dell’applicazione.
 
 **Per approfondire** · [Transazioni](https://www.postgresql.org/docs/17/tutorial-transactions.html) · [MVCC](https://www.postgresql.org/docs/17/mvcc-intro.html) · [Colonne di sistema](https://www.postgresql.org/docs/17/ddl-system-columns.html) · [Isolamento](https://www.postgresql.org/docs/17/transaction-iso.html) · [Gestione degli errori 40001](https://www.postgresql.org/docs/17/mvcc-serialization-failure-handling.html) · [VACUUM](https://www.postgresql.org/docs/17/routine-vacuuming.html)
 
@@ -1787,6 +2051,10 @@ COMMIT;
 
 `try` chiede di avere una risposta immediata. `xact` indica che il blocco viene rilasciato alla fine della transazione. Un advisory lock di sessione, invece, può sopravvivere al commit e restare sulla connessione fisica anche quando l'applicazione la restituisce al pool.
 
+> **Risposta da colloquio**
+>
+> Un lock di tabella regola quali operazioni possono svolgersi contemporaneamente sull’intera tabella. Un lock di riga protegge singole righe, per esempio da aggiornamenti concorrenti, lasciando possibili le letture ordinarie. Un advisory lock riguarda invece una chiave scelta dall’applicazione. Lo userei per coordinare due istanze di uno scheduler, purché entrambe rispettino la stessa convenzione.
+
 ### Quali differenze ci sono tra `FOR UPDATE`, `FOR NO KEY UPDATE`, `FOR SHARE` e `FOR KEY SHARE`?
 
 Queste clausole permettono di leggere una riga e contemporaneamente richiedere un lock su di essa. Servono quando devi mantenere una protezione tra la lettura e una decisione successiva. Nella tabella, “incompatibile” significa che un'altra transazione deve attendere prima di ottenere quel tipo di lock sulla stessa riga.
@@ -1810,6 +2078,10 @@ ROLLBACK;  -- termina la prova e libera il blocco
 Un altro aggiornamento della disponibilità deve aspettare. Un controllo della chiave esterna con `FOR KEY SHARE` può procedere. Quest'ultimo protegge dall'eliminazione e dalle modifiche alle chiavi rilevanti per i riferimenti. Con `FOR SHARE` si impediscono anche aggiornamenti ordinari, pur consentendo altre letture condivise.
 
 Una `SELECT` semplice rimane possibile in tutti e quattro i casi. Con l'autocommit attivo, senza `BEGIN` perderesti la protezione al termine della lettura.
+
+> **Risposta da colloquio**
+>
+> `FOR UPDATE` è il blocco di riga più restrittivo ed è incompatibile con tutti gli altri lock di riga. `FOR NO KEY UPDATE` consente ancora `FOR KEY SHARE`, che protegge da cancellazioni e modifiche alle chiavi usate dai riferimenti. `FOR SHARE` impedisce anche gli aggiornamenti ordinari. In tutti e quattro i casi le normali `SELECT` possono proseguire.
 
 ### Come funzionano `NOWAIT` e `SKIP LOCKED` e quando useresti quest'ultimo in una coda di lavoro?
 
@@ -1855,6 +2127,10 @@ Se il primo processo ha preso la pratica 1 e non ha ancora confermato, il second
 
 Eseguirei la chiamata esterna dopo il commit. Per gestire un arresto del processo servono un criterio di recupero delle pratiche scadute e una chiave stabile per evitare di protocollare due volte la stessa pratica.
 
+> **Risposta da colloquio**
+>
+> Con `NOWAIT` ricevo subito un errore se non posso bloccare una riga. Con `SKIP LOCKED` PostgreSQL salta le righe occupate e cerca le successive. Lo userei quando più processi prelevano lavori indipendenti dalla stessa coda. Selezionerei la pratica con `FOR UPDATE SKIP LOCKED` e la segnerei in lavorazione nella stessa transazione, così dopo il commit risulta già assegnata.
+
 ### Cos'è un deadlock, come lo riconosce PostgreSQL e come lo eviteresti?
 
 Un **deadlock** è un'attesa circolare. Ciascuna transazione aspetta una risorsa che l'altra non può liberare finché non termina. Una semplice attesa, in cui B aspetta A ma A può proseguire, è un caso diverso.
@@ -1884,6 +2160,10 @@ COMMIT;
 
 Terrei brevi le transazioni. Dopo un deadlock, eseguirei il rollback e valuterei un nuovo tentativo dell'intera operazione con un limite ai tentativi.
 
+> **Risposta da colloquio**
+>
+> Un deadlock è un’attesa circolare, per esempio quando due transazioni hanno bloccato ciascuna un prodotto e aspettano quello dell’altra. PostgreSQL esamina le dipendenze tra le attese, rileva il ciclo e interrompe una transazione con il codice `40P01`. Per ridurre il rischio, terrei brevi le transazioni e bloccherei i prodotti sempre in ordine crescente di ID.
+
 ### Perché una sequenza `SELECT` seguito da `UPDATE` può causare un lost update?
 
 Un **lost update** è un aggiornamento perso. Due richieste leggono lo stesso valore, calcolano separatamente una modifica e poi scrivono un risultato assoluto. L'ultima scrittura può cancellare l'effetto della prima.
@@ -1904,6 +2184,10 @@ UPDATE prodotti SET disponibilita = 4 WHERE id = 7;
 ```
 
 PostgreSQL coordina le due scritture, ma non può sapere che quel 4 deriva da un calcolo ormai superato. Anche racchiudere lettura e scrittura in `@Transactional` con il livello predefinito lascia possibile il problema. Puoi calcolare il decremento direttamente in SQL, verificare una versione oppure bloccare la riga prima di leggerla.
+
+> **Risposta da colloquio**
+>
+> Con `READ COMMITTED`, due richieste possono leggere entrambe cinque pezzi con una `SELECT`, sottrarne uno in Java e scrivere entrambe quattro con un `UPDATE`. La seconda scrittura usa un dato superato e si perde un decremento. Per evitarlo, calcolerei la sottrazione direttamente nell’`UPDATE` oppure controllerei che la versione letta sia ancora quella corrente.
 
 ### Come implementeresti l'optimistic locking con una colonna `version`?
 
@@ -1926,6 +2210,10 @@ Il primo aggiornamento riuscito restituisce prezzo 12 e versione 1. Se il second
 
 In Java controllerei quante righe sono state aggiornate. Per una modifica manuale mostrerei i dati attuali e chiederei di risolvere il conflitto. Tutti i percorsi di scrittura, incluse le query SQL dirette, devono mantenere coerente la versione.
 
+> **Risposta da colloquio**
+>
+> Leggerei la riga insieme alla colonna `version`. Nell’`UPDATE` filtrerei per identificativo e versione letta, incrementando la versione nella stessa istruzione. Se nessuna riga viene aggiornata, il dato potrebbe essere cambiato o essere stato eliminato. Rileggerei lo stato attuale per decidere se riprovare o segnalare il conflitto all’utente.
+
 ### Come decrementeresti la disponibilità di un prodotto evitando quantità negative sotto concorrenza?
 
 Per prenotare due pezzi userei un unico `UPDATE` condizionale. La condizione verifica la quantità disponibile e il calcolo usa il valore della riga che PostgreSQL sta effettivamente aggiornando.
@@ -1943,6 +2231,10 @@ Con cinque pezzi, due richieste concorrenti da due pezzi ciascuna possono entram
 **Cosa deve fare il servizio?** Accettare soltanto quantità positive e usare lo stesso parametro nel controllo e nella sottrazione. Controllare che sia stata aggiornata una riga, perché zero può indicare scorte insufficienti o un prodotto assente. Un vincolo `NOT NULL CHECK (disponibilita >= 0)` offre ulteriore protezione.
 
 Se l'ordine include più prodotti, eseguirei le prenotazioni in ordine di ID nella stessa transazione. Se una fallisce, annullerei anche le precedenti.
+
+> **Risposta da colloquio**
+>
+> Verificherei che la quantità richiesta sia positiva, poi userei un unico `UPDATE` che la sottrae solo se la disponibilità è sufficiente. In `READ COMMITTED`, se un’altra transazione modifica la stessa riga e conferma, PostgreSQL ricontrolla la condizione sul valore aggiornato. Considererei riuscita la prenotazione solo se è stata modificata una riga e aggiungerei un vincolo `CHECK` contro le scorte negative.
 
 ### Come diagnosticheresti una richiesta bloccata usando `pg_locks` e `pg_stat_activity`?
 
@@ -1971,6 +2263,10 @@ WHERE pid = 420;
 ```
 
 Se anche il 420 è in attesa, seguo la catena. Se è `idle in transaction`, l'applicazione potrebbe aver lasciato una transazione aperta. In questo stato `query` mostra l'ultima istruzione, che potrebbe essere diversa da quella che ha acquisito il lock. Verificherei i log applicativi e il percorso di commit o rollback prima di intervenire.
+
+> **Risposta da colloquio**
+>
+> In `pg_stat_activity` cercherei la richiesta in attesa di un lock. Tramite l’identificativo del processo la collegherei a `pg_locks` per vedere quale blocco aspetta, cercando `granted = false`. Con `pg_blocking_pids` risalirei alle sessioni che la bloccano. Controllerei da quanto sono aperte le loro transazioni e se una è rimasta inattiva senza commit o rollback.
 
 **Per approfondire** · [Lock e deadlock](https://www.postgresql.org/docs/17/explicit-locking.html) · [SELECT e clausole di blocco](https://www.postgresql.org/docs/17/sql-select.html) · [Scritture concorrenti](https://www.postgresql.org/docs/17/transaction-iso.html) · [pg_locks](https://www.postgresql.org/docs/17/view-pg-locks.html) · [pg_blocking_pids](https://www.postgresql.org/docs/17/functions-info.html) · [Codici di errore](https://www.postgresql.org/docs/17/errcodes-appendix.html)
 
@@ -2013,6 +2309,10 @@ Il destinatario è il **servizio logico**, per esempio `magazzino`. Tutte le sue
 
 Conserverei le chiavi almeno per tutto il periodo in cui un evento può essere riconsegnato. Eliminare una chiave rende di nuovo elaborabile il messaggio.
 
+> **Risposta da colloquio**
+>
+> Assegnerei a ogni operazione un identificatore che rimane uguale a ogni tentativo. Nella tabella dei messaggi ricevuti imporrei un vincolo `UNIQUE` sulla coppia servizio destinatario e identificatore dell’evento, con entrambi i campi obbligatori. Solo chi riesce a inserire la coppia applica la modifica nella stessa transazione, anche se due istanze ricevono il messaggio contemporaneamente.
+
 ### Come distingueresti un conflitto di unicità atteso da un errore applicativo inatteso?
 
 Un duplicato atteso è una seconda consegna della stessa operazione. Se invece un prodotto nuovo usa per sbaglio il codice commerciale di un altro, ignorare l'errore nasconderebbe un difetto. Per questo specifico **quale vincolo** può essere gestito senza eccezione.
@@ -2032,6 +2332,10 @@ ROLLBACK;
 - **Nessuna riga.** Quella chiave è già stata usata. In `READ COMMITTED` leggo con una nuova query il contenuto registrato. Se coincide, posso confermare il duplicato. Se lo stesso ID indica ora tre pezzi, segnalo un'incoerenza e sospendo l'elaborazione di quel messaggio.
 
 In Java, se ricevo un'eccezione, il codice SQLSTATE `23505` identifica una violazione di unicità. Controllo anche il nome del vincolo riportato dal driver. Dopo un errore SQL che ha invalidato la transazione devo annullarla, oppure tornare a un punto di salvataggio predisposto prima dell'errore. Con il conflitto mirato dell'esempio il duplicato previsto non provoca tale errore.
+
+> **Risposta da colloquio**
+>
+> Gestirei con `ON CONFLICT` soltanto il vincolo previsto per i duplicati. Se la chiave esiste già, confronterei il contenuto ricevuto con quello registrato. A parità di contenuto è una riconsegna, altrimenti segnalerei un’anomalia. Se ricevo un’eccezione, il codice `23505` indica una violazione di unicità e il nome del vincolo mi dice quale regola è stata violata.
 
 ### Come applicheresti un evento solo se la sua versione è più recente di quella memorizzata?
 
@@ -2057,6 +2361,10 @@ RETURNING ordine_id, stato, versione;
 
 Il confronto e la scrittura avvengono in un'unica istruzione. Separarli permetterebbe a due richieste concorrenti di leggere entrambe la versione 7 e decidere entrambe di sovrascriverla. Una stessa versione con contenuti diversi va segnalata come anomalia del produttore.
 
+> **Risposta da colloquio**
+>
+> Se l’evento contiene lo stato completo, userei `INSERT ... ON CONFLICT DO UPDATE` con una condizione `WHERE` che confronta la versione in arrivo con quella salvata. Se la riga manca la inserisco, altrimenti la aggiorno solo se la versione è maggiore. Confronto e scrittura avvengono insieme, quindi un evento tardivo non può sovrascrivere uno stato più recente.
+
 ### Quali differenze ci sono tra usare un timestamp e un numero di sequenza per gestire eventi fuori ordine?
 
 Un **timestamp** indica quando è stato osservato un fatto. Una **versione** stabilisce quale modifica viene prima o dopo nella storia di una specifica entità.
@@ -2081,6 +2389,10 @@ ROLLBACK;  -- soltanto per lasciare intatti i dati della prova Outbox
 
 Sul campione l'ordine passa dalla versione 2 alla 3 prima dell'annullamento. I numeri 8 e 9 in tabella illustrano uno scenario successivo. Nel servizio uso il valore restituito nell'evento. Due scritture sulla stessa riga devono coordinarsi. Una sequenza globale `nextval()` assegna invece numeri che possono presentare salti e non attestano l'ordine di commit. Conservo anche l'orario per ricostruire i tempi e misurare i ritardi.
 
+> **Risposta da colloquio**
+>
+> Il timestamp indica quando è stato registrato un evento, ma due server possono avere orologi disallineati e due eventi possono avere lo stesso orario. Per ricostruire la successione delle modifiche incrementerei una versione per ciascun ordine nella stessa transazione che lo modifica. Una sequenza globale può avere salti e non garantisce l’ordine dei commit.
+
 ### Come gestiresti snapshot completi rispetto ad aggiornamenti incrementali ricevuti in ordine errato?
 
 La domanda decisiva è **«Posso ricostruire il risultato corretto usando solo l'ultimo messaggio?»**. Partiamo da un magazzino con 10 pezzi alla versione 1. Riceviamo la versione 3 prima della 2.
@@ -2093,6 +2405,10 @@ La domanda decisiva è **«Posso ricostruire il risultato corretto usando solo l
 Applicare subito «togli 3» e scartare poi la 2 perché vecchia lascerebbe 7 pezzi. Il controllo `versione > ultima_versione` farebbe quindi perdere una modifica.
 
 Se il produttore garantisce numeri consecutivi per questa entità, per i delta verifico `versione = ultima_versione + 1`. Registro le versioni future in una tabella persistente con chiave univoca per entità e versione. Al recupero della versione mancante elaboro in ordine quelle disponibili. Se il buco persiste, richiedo una nuova copia completa o il reinvio degli eventi. Uno snapshot basta solo se non devo anche eseguire un'azione per ogni passaggio intermedio.
+
+> **Risposta da colloquio**
+>
+> Se devo ricostruire soltanto lo stato corrente, posso applicare lo snapshot completo più recente e ignorare quelli precedenti. Con aggiornamenti incrementali rischierei di perdere una modifica. Se le versioni sono consecutive e ricevo la terza prima della seconda, salvo la terza in attesa, recupero la seconda e applico entrambe in ordine, una sola volta.
 
 ### Come renderesti atomiche la registrazione di un evento in una tabella Inbox e la modifica dei dati di business?
 
@@ -2116,6 +2432,10 @@ RETURNING disponibilita;
 4. Dopo il commit confermo a Kafka da dove riprendere. Se il processo si arresta prima della conferma, il messaggio può tornare. La registrazione già presente impedisce un secondo decremento.
 
 Una chiamata a un servizio esterno rimane fuori dalla transazione locale.
+
+> **Risposta da colloquio**
+>
+> Aprirei una transazione PostgreSQL e inserirei l’identificativo dell’evento nell’Inbox con un vincolo di unicità. Aggiornerei le scorte solo se l’inserimento è riuscito. In caso di errore annullerei entrambe le operazioni. Confermerei l’offset a Kafka dopo il commit del database, così un’eventuale riconsegna troverebbe l’evento già registrato e non ridurrebbe di nuovo le scorte.
 
 ### Come implementeresti il pattern Transactional Outbox utilizzando PostgreSQL e un publisher Kafka?
 
@@ -2150,6 +2470,10 @@ Un processo dedicato, il *publisher*, cerca le righe con `pubblicato_il IS NULL`
 
 Un arresto dopo l'invio e prima della marcatura può causare duplicati. Riutilizzo lo stesso `evento_id` e proteggo il destinatario con l'Inbox. L'idempotenza del produttore Kafka da sola non rende atomiche le due scritture.
 
+> **Risposta da colloquio**
+>
+> In una sola transazione PostgreSQL aggiornerei l’ordine e inserirei nella tabella Outbox il messaggio da inviare. Un processo separato lo pubblicherebbe su Kafka e lo segnerebbe come inviato solo dopo la conferma. Se si arrestasse fra questi due passaggi, potrebbe inviarlo due volte. Per questo manterrei lo stesso identificativo e gestirei i duplicati nel consumer.
+
 ### Come testeresti retry, messaggi duplicati, race condition e crash tra commit PostgreSQL e commit degli offset Kafka?
 
 Userei PostgreSQL e Kafka reali in ambienti di prova isolati, per esempio avviati con Testcontainers, una libreria che gestisce servizi temporanei nei test. A ogni prova riparto con **5 pezzi**, Inbox vuota e un evento che ne riserva 2.
@@ -2162,6 +2486,10 @@ Userei PostgreSQL e Kafka reali in ambienti di prova isolati, per esempio avviat
 | Arresto dopo il commit | Fermo il consumer prima di confermare l'offset e lo riavvio nello stesso gruppo | Riconsegna osservata, scorta ancora a 3, offset infine avanzato |
 
 Per rendere ripetibile la prova disabilito la conferma automatica degli offset e fermo l'esecuzione nei punti scelti con segnali di sincronizzazione tra i thread. Verifico gli effetti da una connessione indipendente. Per ogni partizione Kafka confermo la posizione successiva all'ultimo messaggio completato senza saltare eventuali messaggi precedenti ancora in lavorazione.
+
+> **Risposta da colloquio**
+>
+> Userei PostgreSQL e Kafka reali in un ambiente di test. Invierei lo stesso evento due volte, anche in parallelo, e simulerei sia un errore prima del commit PostgreSQL sia un arresto subito dopo, prima della conferma dell’offset Kafka. Al riavvio verificherei la riconsegna, una sola registrazione nell’Inbox, un unico decremento delle scorte e l’avanzamento dell’offset.
 
 **Per approfondire** · [INSERT e conflitti](https://www.postgresql.org/docs/17/sql-insert.html) · [Isolamento](https://www.postgresql.org/docs/17/transaction-iso.html) · [Codici SQLSTATE](https://www.postgresql.org/docs/17/errcodes-appendix.html) · [Kafka e garanzie di consegna](https://kafka.apache.org/40/design/design/) · [Consumer idempotente](https://microservices.io/patterns/communication-style/idempotent-consumer.html) · [Transactional Outbox](https://microservices.io/patterns/data/transactional-outbox.html)
 
@@ -2199,6 +2527,10 @@ VACUUM (ANALYZE) prodotti;
 
 Il comando combina pulizia ordinaria e aggiornamento delle statistiche. Se dopo il `VACUUM` il file occupa ancora 2 GB, lo spazio interno può già essere disponibile per nuovi prodotti. Prima di pianificare una riscrittura valuterei quanta parte verrà riutilizzata.
 
+> **Risposta da colloquio**
+>
+> `VACUUM` rende riutilizzabile lo spazio delle vecchie versioni delle righe quando nessuna transazione ne ha più bisogno. `VACUUM FULL` riscrive la tabella per restituire spazio al sistema operativo, ma richiede spazio aggiuntivo e blocca anche le letture. `ANALYZE` aggiorna le statistiche che PostgreSQL usa per stimare quante righe soddisfano i filtri e scegliere il piano di esecuzione.
+
 ### Cos'è autovacuum e quali problemi può causare una sua configurazione inadeguata?
 
 **Autovacuum** è il sistema con cui PostgreSQL controlla periodicamente quali tabelle richiedono manutenzione. Avvia processi che eseguono `VACUUM` ordinario e `ANALYZE` in base a soglie distinte. Svolge anche il *freeze*. Marca come sicuramente visibili le versioni sufficientemente vecchie e confermate, evitando ambiguità quando i numeri delle transazioni vengono riutilizzati.
@@ -2214,6 +2546,10 @@ WHERE relid = 'prodotti'::regclass;
 
 Osservo nel tempo le stime delle righe vive e obsolete e le date degli ultimi interventi automatici. Se la pulizia è tardiva, aumentano lo spazio occupato e le pagine da leggere. Se è troppo aggressiva, può competere con l'applicazione per il disco. Prima di cambiare le soglie controllo anche se una vecchia transazione conserva una vista dei dati che impedisce la pulizia.
 
+> **Risposta da colloquio**
+>
+> Autovacuum è il sistema con cui PostgreSQL avvia automaticamente `VACUUM` e `ANALYZE` sulle tabelle che richiedono manutenzione. Se interviene troppo tardi, si accumulano versioni obsolete e le statistiche possono diventare poco attendibili. Se lavora troppo intensamente, può rallentare le query che usano lo stesso disco. Controllerei le soglie e la frequenza degli interventi per ciascuna tabella.
+
 ### Cos'è il table bloat e come valuteresti se una tabella o un indice necessita di manutenzione?
 
 Si parla di **table bloat** quando una tabella occupa molto più spazio di quello utile alle righe vive e al normale riutilizzo. Per esempio, un milione di righe distribuite in moltissime pagine quasi vuote può richiedere più letture di un milione di righe ben distribuite. Anche un indice può avere pagine poco popolate.
@@ -2227,6 +2563,10 @@ SELECT pg_size_pretty(pg_table_size('prodotti')) AS tabella,
 `pg_size_pretty` esprime i byte in unità leggibili. Confronto queste misure in più momenti con il numero di righe vive, la dimensione dei campi e il costo delle query. Un aumento dovuto a documenti JSON più ricchi è crescita dei dati. Anche `n_dead_tup` è solo un indizio. Dopo la pulizia può scendere quasi a zero mentre il file rimane grande.
 
 Per approfondire, se disponibile, uso l'estensione `pgstattuple`. La funzione `pgstattuple_approx` stima lo spazio libero nella tabella e `pgstatindex` aiuta a valutare la densità delle pagine foglia di un B-tree. Questi controlli possono generare letture costose. Se è gonfio un singolo indice valuto una sua ricostruzione mirata. Se la tabella riutilizzerà presto lo spazio, posso evitare un intervento invasivo.
+
+> **Risposta da colloquio**
+>
+> Il bloat è lo spazio in eccesso che una tabella o un indice continua a occupare dopo molte modifiche. Confronterei la crescita in byte con il numero e le dimensioni delle righe vive. Prima di intervenire verificherei quanto spazio è riutilizzabile e se le query leggono più pagine del necessario.
 
 ### Cos'è un HOT update e quali condizioni ne permettono l'utilizzo?
 
@@ -2247,6 +2587,10 @@ WHERE relid = 'prodotti'::regclass;
 ```
 
 Confronto gli incrementi dei contatori nello stesso intervallo. Un `fillfactor` della tabella inferiore a 100 lascia spazio per futuri aggiornamenti durante il riempimento delle pagine, al costo di una tabella potenzialmente più grande.
+
+> **Risposta da colloquio**
+>
+> Con un aggiornamento HOT PostgreSQL collega due versioni della stessa riga nella stessa pagina senza creare nuove voci negli indici ordinari. Serve spazio sufficiente nella pagina e devono rimanere invariate le colonne usate da questi indici. Fanno eccezione gli indici riassuntivi come BRIN, che possono comunque richiedere l’aggiornamento dei riepiloghi.
 
 **Per approfondire** · [Manutenzione ordinaria](https://www.postgresql.org/docs/17/routine-vacuuming.html) · [Parametri di autovacuum](https://www.postgresql.org/docs/17/runtime-config-autovacuum.html) · [Statistiche delle tabelle](https://www.postgresql.org/docs/17/monitoring-stats.html) · [pgstattuple](https://www.postgresql.org/docs/17/pgstattuple.html) · [Aggiornamenti HOT](https://www.postgresql.org/docs/17/storage-hot.html)
 
@@ -2276,6 +2620,10 @@ Il **WAL** (*Write-Ahead Log*) è un registro sequenziale che contiene le inform
 
 Questo meccanismo presuppone che i file necessari siano leggibili. Per recuperare anche dopo la perdita del disco servono copie indipendenti.
 
+> **Risposta da colloquio**
+>
+> Il WAL è il registro in cui PostgreSQL rende persistenti le modifiche prima di scrivere su disco le pagine dei dati corrispondenti. Il checkpoint stabilisce un punto sicuro da cui ripartire. Dopo un arresto improvviso, PostgreSQL usa l’ultimo checkpoint completato per individuare da dove rileggere il WAL e ricostruire le modifiche necessarie.
+
 ### Quali differenze ci sono tra backup logico con `pg_dump` e backup fisico con `pg_basebackup`?
 
 Il **backup logico** descrive gli oggetti e i dati con cui ricreare un database. Il **backup fisico** conserva i file del cluster, cioè dell'insieme dei database gestiti dalla stessa istanza.
@@ -2297,6 +2645,10 @@ pg_restore --exit-on-error -d ecommerce_prova ecommerce.dump
 
 Per tornare alle 14:29, appena prima di una cancellazione delle 14:30, userei un backup fisico completato prima delle 14:29 e una sequenza continua di WAL archiviati fino all'istante desiderato. Questa procedura si chiama **PITR** (*Point-in-Time Recovery*). Una replica può ricevere anche la cancellazione errata.
 
+> **Risposta da colloquio**
+>
+> Con `pg_dump` esporto la struttura e i dati di un database e posso selezionare singole tabelle. Con `pg_basebackup` copio i file dell’intero cluster PostgreSQL. Sceglierei il backup fisico per inizializzare una replica o, insieme ai registri WAL archiviati, per ripristinare il cluster a un istante preciso, per esempio subito prima di una cancellazione accidentale.
+
 ### Qual è la differenza tra replica fisica e replica logica?
 
 Una **replica** è un secondo sistema che riceve le modifiche dal sistema di origine. La differenza fra le due modalità riguarda che cosa viene riprodotto.
@@ -2306,6 +2658,10 @@ Una **replica** è un secondo sistema che riceve le modifiche dal sistema di ori
 **Replica logica.** Il server sorgente pubblica le modifiche di tabelle selezionate in una *publication*. Il destinatario crea una *subscription*, cioè una sottoscrizione. Dopo la copia iniziale riceve operazioni sulle righe, come l'inserimento dell'ordine 42. È utile per alimentare un database di reportistica o trasferire dati tra versioni principali compatibili.
 
 Per aggiornare o cancellare una riga, il destinatario deve poterla identificare. Normalmente si usa la chiave primaria. In PostgreSQL 17 la replica logica integrata richiede di gestire separatamente le modifiche allo schema e lo stato delle sequenze. Copiare l'ID 42 nella tabella di arrivo non fa avanzare automaticamente il suo generatore di ID.
+
+> **Risposta da colloquio**
+>
+> La replica fisica applica il registro WAL a una copia dell’intero cluster. La userei per avere un server pronto a subentrare al primario. La replica logica trasferisce le modifiche alle righe di tabelle selezionate, per esempio verso un database di reportistica. In PostgreSQL 17 gestirei separatamente le modifiche allo schema e lo stato delle sequenze.
 
 ### Quali differenze ci sono tra replica asincrona e replica sincrona?
 
@@ -2322,6 +2678,10 @@ Qui la domanda è **«Che cosa deve essere successo sulla replica prima di confe
 | `remote_apply` | Il WAL è stato anche applicato. Le nuove letture su quelle repliche possono vedere il pagamento. |
 
 Più attese possono aumentare la durata del commit. Se mancano le conferme necessarie, il commit può rimanere in attesa. Lasciare `synchronous_commit = on` senza configurare repliche sincrone garantisce soltanto l'attesa locale.
+
+> **Risposta da colloquio**
+>
+> Con la replica asincrona il primario può confermare il commit senza attendere la replica. Questo riduce la latenza, ma se subentra una replica arretrata possono mancare scritture già confermate. Con la replica sincrona il primario attende le conferme previste, aumentando i tempi di risposta. Con `remote_apply` aspetta anche che le repliche richieste abbiano applicato la modifica.
 
 ### Cos'è il replication lag e quali conseguenze può avere su un'applicazione che legge da una replica?
 
@@ -2341,6 +2701,10 @@ FROM pg_stat_replication;
 Un **LSN** (*Log Sequence Number*) indica una posizione nel WAL. La differenza in byte stima la quantità di WAL già scritta sul primario che la replica deve ancora applicare, in base alla sua ultima comunicazione. `replay_lag` misura il ritardo osservato sulle modifiche recenti. Può diventare `NULL` nei periodi inattivi e non predice quanto tempo occorrerà per recuperare.
 
 Per la conferma di pagamento leggo dal primario o mostro direttamente il risultato della scrittura. Per un report che tollera dati leggermente arretrati posso leggere dalla replica.
+
+> **Risposta da colloquio**
+>
+> Il replication lag è il ritardo con cui una replica applica le modifiche del primario. Un cliente potrebbe vedere un ordine ancora da pagare subito dopo averlo pagato. Quando serve vedere subito l’esito di una scrittura, leggerei dal primario o restituirei direttamente il risultato della scrittura. Userei la replica per letture che tollerano quel ritardo.
 
 **Per approfondire** · [WAL e checkpoint](https://www.postgresql.org/docs/17/wal-configuration.html) · [pg_dump](https://www.postgresql.org/docs/17/app-pgdump.html) · [pg_basebackup](https://www.postgresql.org/docs/17/app-pgbasebackup.html) · [Recupero a un istante preciso](https://www.postgresql.org/docs/17/continuous-archiving.html) · [Replica fisica](https://www.postgresql.org/docs/17/warm-standby.html) · [Limiti della replica logica](https://www.postgresql.org/docs/17/logical-replication-restrictions.html) · [Attese al commit](https://www.postgresql.org/docs/17/runtime-config-wal.html) · [Monitoraggio delle repliche](https://www.postgresql.org/docs/17/monitoring-stats.html#MONITORING-PG-STAT-REPLICATION-VIEW)
 
@@ -2389,6 +2753,10 @@ SELECT tableoid::regclass AS partizione, id FROM storico_ordini;
 
 La colonna di sistema `tableoid`, convertita in `regclass`, mostra il nome della tabella fisica. Per l'ordine 42 vedrai `storico_febbraio`. Una data di marzo produrrebbe un errore, perché manca sia la partizione di marzo sia una partizione di riserva `DEFAULT`.
 
+> **Risposta da colloquio**
+>
+> Con `RANGE` divido le righe per intervalli, per esempio un mese di ordini per partizione. Con `LIST` specifico quali valori assegnare a ogni partizione, come i canali di vendita. Con `HASH` PostgreSQL calcola un numero a partire dalla chiave e lo usa per distribuire le righe, mantenendo insieme quelle con la stessa chiave.
+
 ### Cos'è il partition pruning e quali condizioni ne favoriscono l'utilizzo?
 
 Il **partition pruning** è l'esclusione delle partizioni che, in base ai loro limiti, non possono contenere righe utili alla query. Immagina di chiedere il fatturato di febbraio. PostgreSQL conosce l'intervallo coperto da gennaio e può scartare l'intera partizione prima di leggerne le righe.
@@ -2406,6 +2774,10 @@ Con i dati dell'esempio, la somma è 25. `EXPLAIN ANALYZE` esegue la query e mos
 Conviene confrontare direttamente la chiave con valori di tipo compatibile. Applicare una funzione come `to_char(giorno, 'YYYY-MM')` alla colonna può impedire al pianificatore di riconoscere l'intervallo. Verifica anche che `enable_partition_pruning` sia attivo.
 
 L'esclusione può avvenire durante la pianificazione oppure durante l'esecuzione, quando diventano disponibili i parametri. `Subplans Removed` indica le esclusioni all'avvio dell'esecuzione. Gli indici servono invece a trovare le righe nelle partizioni rimaste.
+
+> **Risposta da colloquio**
+>
+> Il partition pruning permette a PostgreSQL di escludere le partizioni che non possono contenere righe utili. Se partiziono gli ordini per data, per cercare quelli di febbraio filtro direttamente la data dal primo febbraio incluso al primo marzo escluso. Con `EXPLAIN ANALYZE` verifico quali partizioni vengono effettivamente lette.
 
 ### Quali vincoli esistono per le chiavi `PRIMARY KEY` e `UNIQUE` nelle tabelle partizionate?
 
@@ -2425,6 +2797,10 @@ RETURNING id;
 
 Il primo inserimento riesce perché la data cambia. Il secondo restituisce zero righe perché la coppia esiste già. **Il solo `id` può quindi ripetersi**. Se il requisito è identificare un ordine con il solo numero, si può mantenere una tabella `ordini` con chiave primaria `id` e partizionare soltanto la cronologia degli eventi.
 
+> **Risposta da colloquio**
+>
+> In PostgreSQL 17 un vincolo `PRIMARY KEY` o `UNIQUE` sulla tabella padre deve includere tutte le colonne della chiave di partizionamento, che deve essere priva di espressioni. Ogni partizione ha il proprio indice, quindi i potenziali duplicati devono finire nella stessa partizione. Se la chiave primaria è `(id, giorno)`, lo stesso `id` può ripetersi in giorni diversi.
+
 ### Quando il partizionamento migliora davvero le prestazioni e quando aggiunge soltanto complessità?
 
 Partirei dalle interrogazioni più frequenti e da come si eliminano i dati vecchi. Immagina sessanta mesi di eventi, circa dieci milioni di righe al mese. Un report sull'ultimo mese completo può escludere cinquantanove partizioni. Per eliminare i dati scaduti si può scollegare la partizione più vecchia, archiviarla e poi rimuoverla. Si evita così di cancellare dieci milioni di righe singolarmente. Anche lo scollegamento richiede di pianificare i lock.
@@ -2432,6 +2808,10 @@ Partirei dalle interrogazioni più frequenti e da come si eliminano i dati vecch
 La stessa organizzazione può penalizzare una ricerca per numero d'ordine priva di filtro temporale. Se l'ordine può trovarsi ovunque, PostgreSQL potrebbe consultare gli indici di tutte e sessanta le partizioni. Inoltre servono procedure per creare i mesi futuri e monitorare ogni partizione.
 
 Confronterei la soluzione con una tabella ordinaria ben indicizzata, a parità di dati e carico. Con `EXPLAIN (ANALYZE, BUFFERS)` misurerei tempo di pianificazione, tempo di esecuzione e pagine lette. Valuterei separatamente il tempo necessario per archiviare un mese. **La dimensione della tabella da sola non basta per decidere.**
+
+> **Risposta da colloquio**
+>
+> Il partizionamento conviene quando le query più frequenti possono escludere gran parte dei dati o quando devo archiviare interi periodi. Se partiziono per mese ma cerco quasi sempre per numero d’ordine, rischio di consultare tutte le partizioni. Prima di decidere confronterei tempi di pianificazione, esecuzione e pagine lette con quelli di una tabella ordinaria ben indicizzata.
 
 ### Quali differenze ci sono tra connection pooling, replica di lettura, partizionamento e sharding?
 
@@ -2445,6 +2825,10 @@ La scelta dipende dalla risorsa che limita il sistema. In un negozio online le s
 | Sharding | Gruppi diversi di righe risiedono su nodi distinti. Una regola indirizza le richieste al nodo corretto. | Distribuire per cliente può ripartire anche le scritture. Un report globale richiede di combinare dati di più nodi. |
 
 Le tecniche si possono combinare. Prima di distribuire i dati fra server, controllerei se il problema nasce da connessioni trattenute troppo a lungo o da una query che legge milioni di righe inutili.
+
+> **Risposta da colloquio**
+>
+> Il connection pooling riutilizza connessioni già aperte e limita quante richieste possono accedere contemporaneamente al database. Una replica di lettura serve parte delle query da una copia dei dati, che può essere in ritardo. Il partizionamento divide una tabella in parti fisiche, di solito sulla stessa istanza. Lo sharding distribuisce righe diverse su più server e può ripartire anche le scritture.
 
 ### Come introdurresti una nuova colonna obbligatoria senza bloccare a lungo una tabella molto grande?
 
@@ -2482,6 +2866,10 @@ Se il valore dipende dalla riga, separerei la modifica dello schema dal popolame
 
 `NOT VALID` controlla subito le nuove scritture e rinvia l'esame dello storico. La validazione consente le normali letture e scritture. Se trova valori mancanti, li correggo e la ripeto. Il controllo validato permette a `SET NOT NULL` di evitare una seconda scansione.
 
+> **Risposta da colloquio**
+>
+> Con un valore iniziale costante, PostgreSQL 17 può aggiungere una colonna `NOT NULL` con `DEFAULT` senza riscrivere la tabella. Se il valore varia per riga, aggiungo la colonna facoltativa, adeguo le scritture e aggiorno lo storico a lotti. Poi introduco un `CHECK` con `NOT VALID`, lo convalido separatamente e imposto `NOT NULL`. Pianifico comunque i brevi lock esclusivi.
+
 ### Quali rischi comporta un `ALTER TABLE` in produzione e come valuteresti durata, lock e possibilità di rollback?
 
 Distinguerei **il tempo per ottenere il lock** dal **tempo per completare la modifica**. Molte varianti di `ALTER TABLE` richiedono `ACCESS EXCLUSIVE`, che entra in conflitto anche con le normali letture. Una query lunga può far attendere la migrazione e le richieste successive possono accodarsi dietro di essa.
@@ -2499,6 +2887,10 @@ ROLLBACK;
 ```
 
 Il primo limite vale per ogni attesa di un lock, il secondo per l'intera istruzione. `ROLLBACK` annulla la modifica nella transazione di prova. Dopo un `COMMIT` serve una nuova migrazione correttiva. Se si elimina una colonna, ricrearne il nome non recupera i valori perduti. Prima di una modifica distruttiva verificherei quindi anche il ripristino dei dati.
+
+> **Risposta da colloquio**
+>
+> Un `ALTER TABLE` può richiedere un lock esclusivo che blocca anche le letture e, in alcuni casi, riscrivere l’intera tabella. Proverei il comando su una copia realistica, distinguendo l’attesa del lock dalla durata della modifica, e imposterei `lock_timeout`. Prima del commit posso usare `ROLLBACK`. Dopo serve una migrazione correttiva e, se ho eliminato dati, potrei doverli ripristinare.
 
 **Per approfondire** · [Partizionamento e pruning](https://www.postgresql.org/docs/17/ddl-partitioning.html) · [Modifiche alle tabelle](https://www.postgresql.org/docs/17/ddl-alter.html) · [ALTER TABLE e validazione dei vincoli](https://www.postgresql.org/docs/17/sql-altertable.html) · [Conflitti fra lock](https://www.postgresql.org/docs/17/explicit-locking.html) · [Limiti di attesa](https://www.postgresql.org/docs/17/runtime-config-client.html)
 
@@ -2539,6 +2931,10 @@ SELECT subtotale_righe(42);
 
 Terrei nel servizio Java la gestione dei pagamenti esterni e i tentativi dopo un errore. Un eventuale rollback del database non annulla un addebito già eseguito dal fornitore.
 
+> **Risposta da colloquio**
+>
+> Userei una funzione memorizzata per un calcolo che più applicazioni devono eseguire nello stesso modo. Per esempio, dato l’identificativo dell’ordine, la funzione moltiplica la quantità per il prezzo di ogni riga e somma gli importi. Terrei nel backend le chiamate ai servizi di pagamento e la gestione dei tentativi, perché il rollback del database non annulla un addebito esterno.
+
 ### Quali problemi possono causare trigger nascosti o concatenati sulla leggibilità e sulle prestazioni?
 
 Un **trigger** fa eseguire automaticamente una funzione quando avviene un evento sulla tabella. Un trigger `BEFORE` interviene prima della modifica. Un trigger `AFTER` può registrare il risultato finale nella stessa transazione. Se la funzione fallisce, può far fallire anche l'istruzione originale.
@@ -2555,6 +2951,10 @@ WHERE tgrelid = 'ordini'::regclass
 ```
 
 Il risultato contiene nome e definizione di ogni trigger. Per registrare i soli cambi di stato userei la condizione `WHEN (OLD.stato IS DISTINCT FROM NEW.stato)`, che confronta valore precedente e nuovo anche in presenza di `NULL`. Se basta una chiamata per intera istruzione, valuterei `FOR EACH STATEMENT`.
+
+> **Risposta da colloquio**
+>
+> Un trigger esegue automaticamente una funzione, quindi dal codice applicativo può essere difficile capire quali altre tabelle verranno modificate. Se un `UPDATE` coinvolge diecimila righe, un trigger `FOR EACH ROW` scatta diecimila volte. Se ogni scrittura attiva altri trigger, il lavoro si moltiplica e può crearsi una ricorsione. Limiterei le esecuzioni ai cambiamenti effettivamente rilevanti.
 
 ### A cosa serve l'istruzione `LISTEN/NOTIFY` e quali limiti presenta rispetto a un broker di messaggi?
 
@@ -2578,6 +2978,10 @@ La registrazione di A diventa effettiva al primo `COMMIT`. Dopo il commit di B, 
 Un *broker* è un servizio che gestisce lo scambio di messaggi fra programmi. Con PostgreSQL una sessione disconnessa perde gli avvisi inviati durante l'assenza. Non può rileggerli da una posizione salvata come in Kafka.
 
 Per un lavoro importante salverei l'evento in una tabella Outbox nella transazione dell'ordine. Userei l'avviso per anticiparne la lettura, controllando comunque la tabella dopo la registrazione e a intervalli regolari.
+
+> **Risposta da colloquio**
+>
+> Con `LISTEN` una sessione si mette in ascolto su un canale e con `NOTIFY` un’altra invia un avviso che viene consegnato dopo il commit. Chi è disconnesso perde l’avviso, mentre con Kafka può rileggere i messaggi ancora conservati. Salverei quindi gli eventi importanti in una tabella e userei la notifica per avvisare il servizio che deve elaborarli.
 
 **Per approfondire** · [Funzioni SQL](https://www.postgresql.org/docs/17/xfunc-sql.html) · [CREATE FUNCTION](https://www.postgresql.org/docs/17/sql-createfunction.html) · [Comportamento dei trigger](https://www.postgresql.org/docs/17/trigger-definition.html) · [Catalogo dei trigger](https://www.postgresql.org/docs/17/catalog-pg-trigger.html) · [LISTEN](https://www.postgresql.org/docs/17/sql-listen.html) · [NOTIFY](https://www.postgresql.org/docs/17/sql-notify.html)
 
@@ -2620,6 +3024,10 @@ ROLLBACK;
 
 Se il secondo risultato fosse vero, controllerei gli altri ruoli ereditati e i permessi di `PUBLIC`, il gruppo implicito di tutti i ruoli. Revocare una concessione lascia intatte le altre. Per le tabelle future si possono configurare privilegi predefiniti con `ALTER DEFAULT PRIVILEGES` per il ruolo che le creerà.
 
+> **Risposta da colloquio**
+>
+> Con `GRANT` assegno un privilegio a un ruolo e con `REVOKE` ritiro quella concessione. Per leggere gli ordini servono `USAGE` sullo schema, che permette di individuarne gli oggetti, e `SELECT` sulla tabella. Dopo una revoca controllerei i permessi effettivi, perché lo stesso privilegio può derivare da altri ruoli o da una concessione a `PUBLIC`, che comprende tutti gli utenti.
+
 ### Cos'è la Row-Level Security e come può limitare l'accesso ai dati di tenant differenti?
 
 Un *tenant* è un'organizzazione cliente che condivide l'applicazione con altre organizzazioni. La **Row-Level Security** (RLS) aggiunge ai permessi sulla tabella regole che stabiliscono quali righe ciascun ruolo può leggere o modificare.
@@ -2653,6 +3061,10 @@ ROLLBACK;
 
 Questo modello richiede ruoli distinti. Se tutte le connessioni usano lo stesso ruolo, `current_user` da solo non distingue i clienti. Un superutente o un ruolo `BYPASSRLS` scavalca le regole, come avviene normalmente anche per il proprietario. Prova sempre con l'identità applicativa effettiva.
 
+> **Risposta da colloquio**
+>
+> La Row-Level Security permette di stabilire quali righe un ruolo può leggere o modificare. Se ogni azienda ha un ruolo distinto, posso confrontare il proprietario di ogni riga con `current_user`. Con `USING` filtro le righe esistenti e con `WITH CHECK` impedisco di inserire o aggiornare righe assegnandole a un’altra azienda, anche se l’applicazione sbaglia il filtro.
+
 ### Come proteggeresti le connessioni PostgreSQL con TLS e la gestione delle credenziali?
 
 **TLS** (*Transport Layer Security*) cifra il traffico fra applicazione e database. Per evitare che l'applicazione invii dati a un server che si spaccia per quello corretto, deve anche verificarne l'identità.
@@ -2668,6 +3080,10 @@ WHERE pid = pg_backend_pid();
 ```
 
 `ssl = true` conferma che la sessione corrente è cifrata. La verifica del nome del server va controllata separatamente nella configurazione del client.
+
+> **Risposta da colloquio**
+>
+> Sul server abiliterei TLS e configurerei `pg_hba.conf` per accettare soltanto connessioni cifrate dall’applicazione. Nel driver Java imposterei `sslmode=verify-full` per verificare sia il certificato sia il nome del server. Per l’autenticazione userei `scram-sha-256` e un ruolo con i soli privilegi necessari. Conserverei le credenziali in un gestore di segreti, fuori dal codice e dai log, e le rinnoverei periodicamente.
 
 ### Quali informazioni ricaveresti da `pg_stat_activity`, `pg_stat_database` e `pg_stat_user_tables`?
 
@@ -2688,6 +3104,10 @@ LIMIT 5;
 ```
 
 Le prime cinque righe sono un punto di partenza. Centomila versioni obsolete hanno un peso diverso su duecentomila o su cento milioni di righe vive. Per i contatori cumulativi confronto due rilevazioni a distanza nota e verifico che nel frattempo le statistiche non siano state azzerate.
+
+> **Risposta da colloquio**
+>
+> Con `pg_stat_activity` vedo cosa stanno facendo le sessioni, quali sono in attesa e da quanto tempo hanno transazioni aperte. Con `pg_stat_database` controllo per ciascun database le connessioni, i rollback, i deadlock e i dati scritti nei file temporanei. Con `pg_stat_user_tables` individuo le tabelle più lette o modificate, le versioni obsolete delle righe e le ultime operazioni di manutenzione.
 
 ### Come useresti `pg_stat_statements` per identificare le query più costose?
 
@@ -2711,6 +3131,10 @@ I tempi sono in millisecondi. Una query da 5 millisecondi ripetuta 100.000 volte
 
 Controllerei da quando decorrono i dati con `stats_since`. Per studiare un rallentamento recente confronterei due rilevazioni e analizzerei il piano delle query più rilevanti con parametri rappresentativi.
 
+> **Risposta da colloquio**
+>
+> `pg_stat_statements` raggruppa le query di struttura equivalente e ne raccoglie i tempi di esecuzione. Ordinerei per `total_exec_time` e confronterei il numero di chiamate con `mean_exec_time`, il tempo medio. Così distinguo una query lenta a ogni esecuzione da una veloce ma eseguita migliaia di volte. Per capire dove intervenire esaminerei il piano con `EXPLAIN ANALYZE` e parametri rappresentativi.
+
 ### Quali effetti possono avere `work_mem`, `shared_buffers` e un numero eccessivo di connessioni?
 
 **`shared_buffers`** è la memoria condivisa in cui PostgreSQL conserva pagine di tabelle e indici per riutilizzarle. Se è troppo piccola, le pagine utili vengono sostituite di frequente. Se è troppo grande, rimane meno memoria per il sistema operativo e per il lavoro delle singole query.
@@ -2720,6 +3144,10 @@ Controllerei da quando decorrono i dati con `stats_since`. Per studiare un ralle
 Supponiamo che 30 query eseguano contemporaneamente due ordinamenti ciascuna e che `work_mem` valga 16 mebibyte. Se tutti gli ordinamenti utilizzano l'intero budget nello stesso momento, si arriva a `30 × 2 × 16 = 960` mebibyte per questi soli passaggi. La memoria non viene prenotata integralmente all'apertura della connessione.
 
 Molte connessioni attive aumentano anche la contesa per il processore. Prima di aumentare i limiti globali misurerei la concorrenza reale, i file temporanei e il tempo di attesa nel pool. Per un report isolato proverei `SET LOCAL work_mem = '32MB'` nella sua transazione.
+
+> **Risposta da colloquio**
+>
+> `shared_buffers` determina quanta memoria PostgreSQL dedica alle pagine di dati e indici condivise fra le sessioni. `work_mem` stabilisce la memoria di base per ogni ordinamento o elaborazione tramite hash. Se è troppo bassa, possono servire file temporanei. Se è troppo alta, molte connessioni attive con più operazioni simultanee possono esaurire la memoria e aumentare la contesa per il processore.
 
 ### Come distingueresti problemi di CPU, memoria, I/O, connessioni e lock durante un rallentamento?
 
@@ -2746,6 +3174,10 @@ WHERE datname = current_database()
 | Lock | Attese `Lock` e identificativi nella colonna `bloccanti`. Seguo la catena fino alla transazione iniziale. |
 
 Se numerose sessioni aspettano un unico blocco, aumentare il pool può soltanto allungare la coda. Indagherei prima sulla transazione che lo trattiene.
+
+> **Risposta da colloquio**
+>
+> Separerei il tempo di attesa di una connessione dal tempo di esecuzione della query. In `pg_stat_activity` cercherei attese di tipo `Lock` o `IO`, identificando le sessioni bloccanti con `pg_blocking_pids` e confrontando le attese di lettura e scrittura con la latenza dei dischi. Controllerei anche se la CPU è satura o se il sistema sta spostando memoria su disco.
 
 **Per approfondire** · [Privilegi](https://www.postgresql.org/docs/17/ddl-priv.html) · [Sicurezza per riga](https://www.postgresql.org/docs/17/ddl-rowsecurity.html) · [Regole di accesso](https://www.postgresql.org/docs/17/auth-pg-hba-conf.html) · [Autenticazione](https://www.postgresql.org/docs/17/auth-password.html) · [TLS con il driver Java](https://jdbc.postgresql.org/documentation/ssl/) · [Viste statistiche](https://www.postgresql.org/docs/17/monitoring-stats.html) · [pg_stat_statements](https://www.postgresql.org/docs/17/pgstatstatements.html) · [Memoria](https://www.postgresql.org/docs/17/runtime-config-resource.html)
 
@@ -2794,6 +3226,10 @@ private JsonNode caratteristiche;
 
 `JsonNode` rappresenta la struttura del documento. Posso così distinguere un numero dal testo che contiene le stesse cifre.
 
+> **Risposta da colloquio**
+>
+> Per `numeric` userei `BigDecimal` per conservare la precisione decimale e per `uuid` il tipo `java.util.UUID`. Con il driver JDBC di PostgreSQL leggerei `timestamptz` come `OffsetDateTime` in UTC, salvando a parte il fuso originale se serve. Con Hibernate 6 e Jackson mapperei `jsonb` su un `JsonNode` tramite `@JdbcTypeCode(SqlTypes.JSON)`.
+
 ### Quali differenze ci sono tra `BigDecimal`, `double` e `long` nella gestione di importi monetari?
 
 Un prezzo di 10,10 € può essere rappresentato in modi diversi. La scelta dipende soprattutto dai calcoli che devo eseguire.
@@ -2815,6 +3251,10 @@ BigDecimal ultima = totale.subtract(quota.multiply(BigDecimal.valueOf(2)));
 Le prime due quote valgono 3,33 € e l'ultima 3,34 €. Ho scelto di attribuire il centesimo residuo all'ultima persona. Arrotondare le tre quote separatamente a 3,33 € farebbe perdere un centesimo.
 
 Preferisco `new BigDecimal("0.1")` a `new BigDecimal(0.1)` perché il secondo costruttore riceve un valore binario già approssimato. Per confrontare numericamente `10.0` e `10.00` uso `compareTo`, che restituisce zero. `equals` considera anche la scala.
+
+> **Risposta da colloquio**
+>
+> Per gli importi preferisco `BigDecimal` perché rappresenta esattamente i valori decimali e mi permette di scegliere come arrotondare. Evito `double` perché in virgola mobile binaria anche un decimo è approssimato. Userei `long` per memorizzare importi in centesimi, specificando la valuta e stabilendo come gestire eventuali resti nelle divisioni.
 
 ### Come funzionano le query parametrizzate con JDBC e perché sono preferibili alla concatenazione di SQL?
 
@@ -2847,6 +3287,10 @@ Se un testo contiene un apostrofo, il driver lo tratta come parte del valore. Qu
 
 **I parametri rappresentano valori.** Per consentire all'utente di scegliere l'ordinamento, traduco le opzioni ammesse in frammenti fissi come `ORDER BY totale` oppure `ORDER BY created_at`. Scrivere `ORDER BY ?` non seleziona dinamicamente una colonna.
 
+> **Risposta da colloquio**
+>
+> Con JDBC preparo un `PreparedStatement` con un segnaposto `?` per ogni valore e assegno i parametri con metodi come `setLong` o `setString`. Il driver tratta i valori come dati, quindi anche un testo contenente apici non può alterare la struttura della query. Per scegliere dinamicamente una colonna uso un elenco di nomi ammessi.
+
 ### Come funziona un connection pool come HikariCP e quali problemi può creare una sua configurazione errata?
 
 Un **pool di connessioni** tiene aperto un insieme di connessioni fisiche al database e le presta alle richieste. HikariCP è il pool incluso dagli starter JDBC e Spring Data JPA di Spring Boot 3.5. Quando il codice chiude la connessione ricevuta dal pool, normalmente la restituisce per il riutilizzo. In una transazione gestita da Spring è il gestore transazionale a occuparsi del rilascio.
@@ -2863,6 +3307,10 @@ Se tutte le dieci connessioni sono occupate, l'undicesima richiesta attende fino
 Con cinque istanze dell'applicazione, ciascuna con il proprio pool, posso raggiungere 50 connessioni. Devo lasciare spazio anche agli altri servizi, alle migrazioni e agli amministratori.
 
 Un pool piccolo può creare code. Uno troppo grande può aumentare la contesa su memoria, processore e lock del database. Prima di aumentarlo misuro connessioni occupate, richieste in attesa e durata dei prestiti. Se un metodo trattiene una connessione mentre aspetta una risposta di rete, posso spesso accorciare la transazione.
+
+> **Risposta da colloquio**
+>
+> HikariCP mantiene aperte più connessioni al database e le riutilizza tra richieste successive. Se il pool è troppo piccolo, le richieste rischiano di superare il tempo massimo di attesa. Se è troppo grande, può sovraccaricare PostgreSQL. Per dimensionarlo considero tutte le istanze dell’applicazione e misuro quanto a lungo ciascuna richiesta occupa una connessione.
 
 ### Quali effetti hanno propagation e isolation di `@Transactional` sulle transazioni PostgreSQL?
 
@@ -2883,6 +3331,10 @@ public void preparaReport() {
 Con `DEFAULT` vale l'isolamento della connessione, normalmente `READ COMMITTED` in PostgreSQL. Due letture successive possono vedere dati diversi se nel frattempo un'altra transazione ha confermato una modifica. Con `REPEATABLE READ` vedono la stessa fotografia, oltre alle modifiche proprie.
 
 L'impostazione di isolamento si applica quando Spring **apre** la transazione. Un metodo `REQUIRED` che entra in una transazione già attiva ne eredita normalmente l'isolamento, anche se ne dichiara uno diverso.
+
+> **Risposta da colloquio**
+>
+> Con `@Transactional` la propagazione stabilisce quale transazione usare. `REQUIRED` partecipa a quella esistente o ne apre una, mentre `REQUIRES_NEW` sospende quella eventualmente attiva e ne apre una indipendente. L’isolamento regola la visibilità delle modifiche concorrenti. In PostgreSQL due letture successive possono vedere dati diversi con `READ COMMITTED`, mentre con `REPEATABLE READ` condividono la stessa fotografia.
 
 ### Perché una chiamata interna alla stessa classe può impedire l'applicazione di `@Transactional` con i proxy Spring?
 
@@ -2911,6 +3363,10 @@ Un altro componente chiama `creaOrdine()` attraverso il proxy. Spring apre la tr
 
 **Togliere `this.` lascia invariato il comportamento.** Sposterei `audit()` in un componente Spring separato, `AuditService`, e lo riceverei tramite il costruttore. Chiamando `auditService.audit()` attraverso il suo proxy, `REQUIRES_NEW` può entrare in vigore. Un test dovrebbe poi verificare che rimanga la registrazione e che l'ordine sia stato annullato.
 
+> **Risposta da colloquio**
+>
+> Spring applica `@Transactional` tramite un proxy, un oggetto che intercetta le chiamate al servizio. Quando un metodo ne richiama direttamente un altro sullo stesso oggetto, la chiamata salta il proxy. Di conseguenza, anche con `REQUIRES_NEW` il metodo interno rimane nell’eventuale transazione esterna. Per aprirne una indipendente sposterei il metodo in un altro componente Spring.
+
 ### Come implementeresti un optimistic locking con `@Version` e come gestiresti un conflitto?
 
 Il **controllo ottimistico della concorrenza** permette a due richieste di leggere lo stesso prodotto e scopre al momento della scrittura se una di loro sta lavorando su dati superati. È utile quando i conflitti sono occasionali e non voglio mantenere un blocco durante il tempo di decisione dell'utente.
@@ -2933,6 +3389,10 @@ WHERE id = 7 AND version = 0;
 La prima transazione conferma. La seconda, che aveva letto la stessa versione, tenta di prenotare quattro pezzi. Con `READ COMMITTED` il suo aggiornamento trova **zero righe** con versione zero. Hibernate segnala il conflitto, spesso durante il `flush` o il commit, tramite `OptimisticLockException`, che Spring può tradurre in un'eccezione di accesso ai dati.
 
 Gestisco l'errore fuori dalla transazione fallita. In una nuova transazione rileggo la disponibilità e rivaluto la richiesta. Restano tre pezzi, quindi rifiuto la prenotazione di quattro. Riprovare a salvare l'oggetto vecchio perderebbe il significato del controllo.
+
+> **Risposta da colloquio**
+>
+> Annoterei un campo numerico con `@Version`. Quando esegue l’`UPDATE`, Hibernate verifica che la versione coincida con quella letta e la incrementa. Se un’altra transazione ha già modificato la riga, il controllo fallisce e viene segnalato un conflitto di optimistic locking. Dopo il rollback rileggerei i dati in una nuova transazione e riproverei solo se l’operazione è ancora valida.
 
 ### Qual è la differenza tra dirty checking JPA e aggiornamenti eseguiti con query SQL esplicite?
 
@@ -2957,6 +3417,10 @@ WHERE id = 7 AND version = 0;
 ```
 
 Se aggiorno una riga, l'oggetto Java già caricato può ancora mostrare 10 €. Sincronizzo prima le eventuali modifiche pendenti, controllo quante righe ho aggiornato e poi ricarico l'oggetto con `refresh` oppure svuoto il contesto con `clear` e rileggo. Con SQL diretto devo gestire esplicitamente anche la versione.
+
+> **Risposta da colloquio**
+>
+> Con il dirty checking Hibernate rileva le modifiche alle entità gestite e le invia al database durante il `flush`, anche senza chiamare `save`. Un `UPDATE` SQL esplicito modifica direttamente le righe e può lasciare in memoria oggetti con dati superati. In quel caso gestisco io il controllo della versione e ricarico le entità interessate.
 
 ### Come riconosceresti e risolveresti un problema N+1 in Hibernate?
 
@@ -2983,6 +3447,10 @@ WHERE o.id IN :ids
 
 `FETCH` carica anche la collezione. `LEFT` conserva gli ordini senza righe. Se mi interessa solo il conteggio, preferisco una query con `COUNT` e `GROUP BY`. Imporre il caricamento immediato (`EAGER`) per tutte le letture può ancora produrre interrogazioni separate e caricare dati inutili.
 
+> **Risposta da colloquio**
+>
+> Se nei log vedo una query che carica venti ordini e altre venti che recuperano le righe di ciascun ordine, ho un problema N+1. Per caricare insieme gli ordini e i loro dettagli userei `LEFT JOIN FETCH`. Se serve solo il numero di righe per ordine, userei `COUNT` e `GROUP BY`.
+
 ### Quali problemi possono nascere combinando paginazione e `JOIN FETCH` su collezioni?
 
 Una pagina di due ordini dovrebbe contenere due **ordini completi**. Una JOIN tra ordini e righe può però produrre più righe SQL per ogni ordine. Se il primo ordine ha tre articoli e il secondo ne ha uno, il risultato relazionale contiene quattro righe. Un `LIMIT 2` applicato dopo la JOIN prenderebbe solo due righe del primo ordine.
@@ -3006,6 +3474,10 @@ Se una modifica concorrente tra i due passaggi renderebbe il risultato inaccetta
 spring.jpa.properties.hibernate.query.fail_on_pagination_over_collection_fetch=true
 ```
 
+> **Risposta da colloquio**
+>
+> Con `JOIN FETCH` su una collezione, uno stesso ordine può occupare più righe del risultato SQL. Applicare `LIMIT` a quelle righe rischia di troncare la collezione, perciò Hibernate 6 può caricare tutti i risultati e paginarli in memoria. Selezionerei prima gli identificativi della pagina in ordine stabile, poi caricherei gli ordini completi con una seconda query e ripristinerei l’ordine iniziale.
+
 ### Come gestiresti migrazioni dello schema con Flyway o Liquibase durante un rolling deployment?
 
 Una **migrazione** è una modifica riproducibile dello schema o dei dati. Flyway registra gli script versionati applicati. Liquibase tiene traccia dei *changeset*, unità di modifica identificate da autore, identificativo e percorso. Entrambi conservano un'impronta del contenuto per rilevare modifiche inattese. Per correggere una migrazione versionata già distribuita aggiungo una nuova migrazione.
@@ -3020,6 +3492,10 @@ Durante un **rolling deployment** sostituisco gradualmente le istanze dell'appli
 
 Provo la sequenza anche con le due versioni attive insieme, misurando la durata dei lock.
 
+> **Risposta da colloquio**
+>
+> Durante un rilascio graduale, la vecchia e la nuova versione dell’applicazione condividono il database. Con Flyway o Liquibase suddividerei le modifiche in migrazioni successive. Per rinominare una colonna aggiungerei quella nuova, scriverei su entrambe e allineerei i dati esistenti prima di spostare le letture. Eliminerei la vecchia colonna solo quando nessuna versione in uso ne dipende più.
+
 ### Come progetteresti test di integrazione che riproducano davvero isolamento, locking, rollback e concorrenza di PostgreSQL?
 
 Con **Testcontainers** avvio PostgreSQL 17 in un contenitore temporaneo. Applico le migrazioni e uso **tabelle ordinarie condivise**. Le tabelle temporanee del laboratorio sono visibili solo nella sessione che le ha create. Preparo il prodotto 7 con cinque pezzi e versione zero e confermo i dati prima della prova. Apro due connessioni JDBC, A e B, con `setAutoCommit(false)`. Controllo con `SELECT pg_backend_pid()` che le sessioni siano distinte.
@@ -3032,6 +3508,10 @@ Con **Testcontainers** avvio PostgreSQL 17 in un contenitore temporaneo. Applico
 | Concorrenza | A e B leggono la versione zero. Entrambe tentano di aggiornare con `WHERE id = 7 AND version = 0`, incrementando la versione. | Con `READ COMMITTED`, se entrambe confermano, un aggiornamento modifica una riga e l'altro zero. |
 
 Ripristino i dati prima di ogni prova. Per l'ultimo test uso due thread e una barriera che li faccia proseguire solo dopo entrambe le letture. Ogni thread conferma appena termina il proprio aggiornamento. Imposto tempi massimi di attesa ed evito pause arbitrarie. Il rollback automatico di un test Spring riguarda la transazione del thread di test. Le scritture confermate dagli altri thread richiedono una pulizia esplicita.
+
+> **Risposta da colloquio**
+>
+> Avvierei PostgreSQL con Testcontainers e userei due connessioni distinte sulla stessa tabella. Per verificare l’isolamento ripeterei una lettura prima e dopo il commit dell’altra sessione. Proverei i blocchi con `FOR UPDATE` e `NOWAIT` e dopo un rollback controllerei che il dato sia rimasto invariato. Infine sincronizzerei due aggiornamenti concorrenti sulla stessa versione e verificherei che solo uno modifichi la riga.
 
 **Per approfondire** · [pgJDBC e date](https://jdbc.postgresql.org/documentation/query/) · [BigDecimal](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/math/BigDecimal.html) · [PreparedStatement](https://docs.oracle.com/en/java/javase/21/docs/api/java.sql/java/sql/PreparedStatement.html) · [HikariCP](https://github.com/brettwooldridge/HikariCP) · [Propagazione Spring](https://docs.spring.io/spring-framework/reference/data-access/transaction/declarative/tx-propagation.html) · [Proxy e transazioni](https://docs.spring.io/spring-framework/reference/data-access/transaction/declarative/annotations.html) · [Hibernate 6.6](https://docs.hibernate.org/orm/6.6/userguide/html_single/) · [Fetch e paginazione](https://docs.hibernate.org/orm/6.6/querylanguage/html_single/) · [Flyway](https://documentation.red-gate.com/fd/versioned-migrations-273973333.html) · [Liquibase](https://docs.liquibase.com/concepts/basic/changeset.html) · [Testcontainers e Spring Boot](https://docs.spring.io/spring-boot/3.5/reference/testing/testcontainers.html) · [Isolamento PostgreSQL](https://www.postgresql.org/docs/17/transaction-iso.html).
 

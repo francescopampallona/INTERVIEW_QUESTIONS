@@ -1230,18 +1230,42 @@ ps.executeBatch();
 
 ### Come gestiresti l'importazione di grandi volumi di dati limitando lock, transazioni troppo lunghe ed errori parziali?
 
-Prima chiarirei se l'applicazione può vedere l'importazione a metà. Per aggiornare un catalogo di prezzi che devono entrare in vigore insieme adotterei una strategia diversa rispetto all'importazione di eventi indipendenti.
+Dividerei il file in **chunk transazionali**. Un *chunk* è un blocco di righe, per esempio 500. Il termine *transazionale* significa che ogni blocco ha una propria transazione. Se tutte le scritture del blocco riescono, eseguo il `COMMIT`. Se una fallisce, eseguo il `ROLLBACK` del blocco corrente. I blocchi già confermati restano salvati.
 
-1. Carico il file con `COPY` in una **tabella di appoggio** (*staging*), tenendo separati i dati in ingresso da quelli già pubblicati. Registro l'identificativo del caricamento e il numero di riga.
-2. Controllo campi mancanti, prezzi non validi, riferimenti inesistenti e chiavi duplicate. Conservo le righe scartate con il motivo. Se un file contiene due prezzi per lo stesso codice, definisco quale prevale prima dell'upsert.
-3. Per eventi indipendenti trasferisco gruppi di righe in transazioni brevi. Il `COMMIT` libera i blocchi sulle righe modificate. Registro nella stessa transazione quali righe sono state applicate, così un riavvio riprende dal punto corretto.
-4. Per il catalogo preparo invece una nuova versione completa, la verifico e cambio in un'unica transazione il riferimento alla versione attiva. Le letture devono usare quel riferimento.
+**Che cosa succede se l'importazione si interrompe?**
 
-Controllo infine che i conteggi tornino. Se leggo 10.000 righe, ne applico 9.980 e ne scarto 20, devo poter ricostruire il motivo di ogni scarto. In PostgreSQL 17 l'opzione `ON_ERROR ignore` di `COPY FROM` può saltare errori di conversione nei formati testo e CSV (*Comma-Separated Values*, valori separati da virgole). Una violazione di chiave esterna può comunque interrompere il comando.
+Immagina di importare 100.000 prezzi. Con 500 righe per blocco, in assenza di errori eseguo 200 transazioni. Supponiamo che l'inserimento della riga 1.237 fallisca e che io annulli il terzo blocco.
+
+| Chunk | Righe del file | Esito | Righe confermate in totale |
+| --- | --- | --- | ---: |
+| 1 | 1–500 | `COMMIT` | 500 |
+| 2 | 501–1.000 | `COMMIT` | 1.000 |
+| 3 | 1.001–1.500 | `ROLLBACK` alla riga 1.237 | 1.000 |
+| 3, dopo la correzione | 1.001–1.500 | `COMMIT` | 1.500 |
+
+**Riparto dalla riga 1.001.** Il rollback ha annullato anche le righe dalla 1.001 alla 1.236, benché fossero valide. Ripartendo dalla sola riga errata le salterei.
+
+Alla fine di ciascuna transazione PostgreSQL rilascia i lock acquisiti sulle righe modificate. Così un altro processo che deve aggiornare un prezzo del primo blocco può procedere appena quel blocco viene confermato, senza attendere la fine dell'intero file. Proverei inizialmente con 500 righe e misurerei durata delle transazioni, attese e righe elaborate al secondo. Blocchi più piccoli richiedono più commit, blocchi più grandi aumentano il lavoro da ripetere in caso di errore.
+
+**Come gestisco la ripartenza e gli scarti?**
+
+1. **Registro i progressi.** Se elaboro il file in ordine, salvo l'identificativo dell'importazione e l'ultima riga completata nella stessa transazione dei dati. Se il programma si arresta subito dopo il secondo commit, al riavvio trovo 1.000 come ultima riga elaborata.
+2. **Evito duplicati.** Uso un identificativo stabile per lo stesso caricamento e un vincolo `UNIQUE (importazione_id, numero_riga)` nella tabella di appoggio. Così posso riconoscere una riga già ricevuta anche se il client ha perso la risposta al commit.
+3. **Distinguo gli errori.** Per un problema temporaneo, come un deadlock in cui due transazioni si aspettano a vicenda, riprovo il blocco in una nuova transazione con un limite di tentativi. Per un prezzo non valido registro la riga e il motivo dello scarto. Se il listino deve essere completo, ne sospendo la pubblicazione finché il dato non viene corretto.
+
+**Qual è la differenza tra un batch JDBC e un chunk transazionale?** Il batch raggruppa i comandi da inviare al database. Il chunk stabilisce quali righe confermare o annullare insieme. Se racchiudo tutto il ciclo in un'unica transazione, chiamare `executeBatch()` ogni 500 righe lascia aperta quella transazione fino alla fine. In Java posso usare [Spring Batch](https://docs.spring.io/spring-batch/reference/step/chunk-oriented-processing.html) per gestire una transazione per chunk.
+
+**E se nessuno deve vedere un listino aggiornato a metà?**
+
+Separerei il caricamento dalla pubblicazione. Mentre i clienti consultano il listino 1, preparo il listino 2 in blocchi da 500 righe. Posso usare `COPY` per caricare i blocchi in una tabella di appoggio (*staging*), dove controllo prezzi, codici duplicati e prodotti mancanti. Se devo caricare un milione di prezzi e il blocco 1.500 fallisce, ho già salvato 749.500 prezzi del nuovo listino. I clienti vedono ancora il listino 1.
+
+Dopo aver verificato che il listino 2 sia completo, cambio in un'unica breve transazione il riferimento al listino attivo. Tutte le query che mostrano i prezzi devono usare quel riferimento. In questo modo **ogni chunk è indipendente durante il caricamento e l'intero listino diventa visibile con un solo commit**.
+
+In PostgreSQL 17 l'opzione `ON_ERROR ignore` di `COPY FROM` può scartare righe con errori di conversione nei formati testo e CSV. Una violazione di chiave esterna può comunque interrompere il comando. Per questo verificherei sempre il numero di righe attese, caricate e scartate.
 
 > **Risposta da colloquio**
 >
-> Caricherei i dati con `COPY` in una tabella di appoggio, controllerei duplicati e valori non validi e registrerei il motivo degli scarti. Per righe indipendenti userei transazioni brevi, liberando presto i blocchi e salvando i progressi per ripartire dopo un errore. Se tutti i prezzi devono cambiare insieme, preparerei un nuovo listino e lo attiverei in un’unica transazione.
+> Dividerei il file in chunk da 500 righe, ciascuno in una transazione indipendente. Così limito la durata dei lock e, in caso di errore, ripeto solo il blocco fallito. Salverei i progressi nella stessa transazione dei dati. Se il listino deve diventare visibile tutto insieme, caricherei una nuova versione e la attiverei con un unico commit dopo averla validata.
 
 **Per approfondire** · [RETURNING](https://www.postgresql.org/docs/17/dml-returning.html) · [INSERT e ON CONFLICT](https://www.postgresql.org/docs/17/sql-insert.html) · [Caricamenti massivi](https://www.postgresql.org/docs/17/populate.html) · [COPY](https://www.postgresql.org/docs/17/sql-copy.html) · [PreparedStatement](https://docs.oracle.com/en/java/javase/21/docs/api/java.sql/java/sql/PreparedStatement.html).
 
